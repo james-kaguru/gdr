@@ -1,0 +1,8 @@
+# Version of WESL used in this project.
+edition = "2026_pre"
+
+# `package::` in an import means this folder.
+root = "./examples/gdr"
+
+# Which files can be imported.
+include = ["./examples/gdr/**/*.wesl"]

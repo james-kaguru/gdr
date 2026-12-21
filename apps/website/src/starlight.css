@@ -1,0 +1,17 @@
+/* Always keep room for the scrollbar, so pages don't shift sideways. */
+html {
+	scrollbar-gutter: stable;
+}
+
+/* Examples only render in the browser, so hold the canvas's space until then. */
+astro-island[client="only"]:empty {
+	display: block;
+	min-height: 500px;
+}
+
+/* Fade between pages instead of a hard swap. */
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+}

@@ -1,0 +1,13 @@
+// Astro does not type-check with this file, but Vite does read some options.
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"jsx": "preserve",
+		"paths": {
+			"@site/*": ["./*"]
+		},
+		"types": ["@webgpu/types", "wesl-plugin/suffixes", "astro/client"]
+	},
+	"include": [".astro/types.d.ts", "**/*"],
+	"exclude": ["dist"]
+}

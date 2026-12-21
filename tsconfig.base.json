@@ -1,0 +1,13 @@
+// Do not turn on `verbatimModuleSyntax` (or extend `astro/tsconfigs/*`, which do):
+// it breaks every type that is imported without the `type` keyword.
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["ES2022", "DOM"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"noEmit": true,
+		"skipLibCheck": true,
+		"strict": true
+	}
+}
