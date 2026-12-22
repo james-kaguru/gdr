@@ -1,7 +1,7 @@
 import type gdr from "gdr";
 import type { Camera } from "gdr";
+import { MsdfFontAtlas } from "./basic-msdf/msdf-font-atlas";
 import { MsdfFont } from "./basic-msdf/msdf-font";
-import { MsdfFontResources } from "./basic-msdf/msdf-font-resources";
 import type { MsdfText } from "./basic-msdf/msdf-text";
 import { MsdfTextRenderer } from "./basic-msdf/msdf-text-renderer";
 
@@ -16,14 +16,14 @@ export default class Renderer {
 	}
 
 	async init() {
-		const font = await MsdfFont.load("/fonts/ya-hei-ascii-msdf.json");
-		const fontResources = new MsdfFontResources(
+		const atlas = await MsdfFontAtlas.load("/fonts/ya-hei-ascii-msdf.json");
+		const font = new MsdfFont(
 			this.device.gpuDevice,
-			font,
+			atlas,
 			this.textRenderer.fontBindGroupLayout,
 		);
 
-		this.text = this.textRenderer.formatText(fontResources, "Hello \n World", {
+		this.text = this.textRenderer.formatText(font, "Hello \n World", {
 			centered: true,
 			pixelScale: 1 / 128,
 			color: [0, 0, 1, 1],

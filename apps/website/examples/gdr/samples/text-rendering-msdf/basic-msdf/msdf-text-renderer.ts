@@ -1,8 +1,8 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 import type { Mat4 } from "wgpu-matrix";
 
+import type { MsdfFontAtlas } from "./msdf-font-atlas";
 import type { MsdfFont } from "./msdf-font";
-import type { MsdfFontResources } from "./msdf-font-resources";
 import { MsdfText } from "./msdf-text";
 import msdfTextCode from "./msdf-text.wesl?static";
 import type {
@@ -112,11 +112,11 @@ export class MsdfTextRenderer {
 	}
 
 	formatText(
-		fontResources: MsdfFontResources,
+		font: MsdfFont,
 		text: string,
 		options: MsdfTextFormattingOptions = {},
 	): MsdfText {
-		const { font } = fontResources;
+		const { atlas } = font;
 
 		const textBuffer = this.gpuDevice.createBuffer({
 			label: "msdf text buffer",
@@ -130,10 +130,10 @@ export class MsdfTextRenderer {
 
 		let measurements: MsdfTextMeasurements;
 		if (options.centered) {
-			measurements = this.measureText(font, text);
+			measurements = this.measureText(atlas, text);
 
 			this.measureText(
-				font,
+				atlas,
 				text,
 				(textX: number, textY: number, line: number, char: MsdfChar) => {
 					const lineOffset =
@@ -148,7 +148,7 @@ export class MsdfTextRenderer {
 			);
 		} else {
 			measurements = this.measureText(
-				font,
+				atlas,
 				text,
 				(textX: number, textY: number, line: number, char: MsdfChar) => {
 					textArray[offset] = textX;
@@ -174,7 +174,7 @@ export class MsdfTextRenderer {
 			this.renderBundleDescriptor,
 		);
 		encoder.setPipeline(this.pipeline);
-		encoder.setBindGroup(0, fontResources.bindGroup);
+		encoder.setBindGroup(0, font.bindGroup);
 		encoder.setBindGroup(1, bindGroup);
 		encoder.draw(4, measurements.printedCharCount);
 		const renderBundle = encoder.finish();
@@ -198,7 +198,7 @@ export class MsdfTextRenderer {
 	}
 
 	measureText(
-		font: MsdfFont,
+		atlas: MsdfFontAtlas,
 		text: string,
 		charCallback?: (x: number, y: number, line: number, char: MsdfChar) => void,
 	): MsdfTextMeasurements {
@@ -221,13 +221,13 @@ export class MsdfTextRenderer {
 					line++;
 					maxWidth = Math.max(maxWidth, textOffsetX);
 					textOffsetX = 0;
-					textOffsetY -= font.lineHeight;
+					textOffsetY -= atlas.lineHeight;
 					break;
 				case 13: // CR
 					break;
 				case 32: // Space
 					// For spaces, advance the offset without actually adding a character.
-					textOffsetX += font.getXAdvance(charCode);
+					textOffsetX += atlas.getXAdvance(charCode);
 					break;
 				default: {
 					if (charCallback) {
@@ -235,10 +235,10 @@ export class MsdfTextRenderer {
 							textOffsetX,
 							textOffsetY,
 							line,
-							font.getChar(charCode),
+							atlas.getChar(charCode),
 						);
 					}
-					textOffsetX += font.getXAdvance(charCode, nextCharCode);
+					textOffsetX += atlas.getXAdvance(charCode, nextCharCode);
 					printedCharCount++;
 				}
 			}
@@ -249,7 +249,7 @@ export class MsdfTextRenderer {
 
 		return {
 			width: maxWidth,
-			height: lineWidths.length * font.lineHeight,
+			height: lineWidths.length * atlas.lineHeight,
 			lineWidths,
 			printedCharCount,
 		};

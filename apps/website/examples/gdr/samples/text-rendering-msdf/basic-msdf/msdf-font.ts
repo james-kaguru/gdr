@@ -1,85 +1,89 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { KerningMap, MsdfChar, MsdfFontJson } from "./types";
+import type { MsdfFontAtlas } from "./msdf-font-atlas";
 
 export class MsdfFont {
-	charCount: number;
-	defaultChar: MsdfChar;
+	atlas: MsdfFontAtlas;
+	texture: GPUTexture;
+	sampler: GPUSampler;
+	charsBuffer: GPUBuffer;
+	bindGroup: GPUBindGroup;
+
 	constructor(
-		public pages: ImageBitmap[],
-		public common: MsdfFontJson["common"],
-		public chars: { [x: number]: MsdfChar },
-		public kernings: KerningMap,
+		gpuDevice: GPUDevice,
+		atlas: MsdfFontAtlas,
+		bindGroupLayout: GPUBindGroupLayout,
 	) {
-		const charArray = Object.values(chars);
-		this.charCount = charArray.length;
-		this.defaultChar = charArray[0];
+		this.atlas = atlas;
+
+		// TODO: Allow multi-page fonts
+		this.texture = this.createTexture(gpuDevice, atlas.pages[0]);
+
+		this.sampler = gpuDevice.createSampler({
+			label: "MSDF text sampler",
+			minFilter: "linear",
+			magFilter: "linear",
+			mipmapFilter: "linear",
+			maxAnisotropy: 16,
+		});
+
+		this.charsBuffer = this.createCharsBuffer(gpuDevice, atlas);
+
+		this.bindGroup = gpuDevice.createBindGroup({
+			label: "msdf font bind group",
+			layout: bindGroupLayout,
+			entries: [
+				{ binding: 0, resource: this.texture.createView() },
+				{ binding: 1, resource: this.sampler },
+				{ binding: 2, resource: { buffer: this.charsBuffer } },
+			],
+		});
 	}
 
-	static async load(fontJsonUrl: string): Promise<MsdfFont> {
-		const response = await fetch(fontJsonUrl);
-		if (!response.ok)
-			throw new Error(`got ${response.status} loading ${fontJsonUrl}`);
+	private createTexture(gpuDevice: GPUDevice, image: ImageBitmap) {
+		const texture = gpuDevice.createTexture({
+			label: "MSDF font texture",
+			size: [image.width, image.height, 1],
+			format: "rgba8unorm",
+			usage:
+				GPUTextureUsage.TEXTURE_BINDING |
+				GPUTextureUsage.COPY_DST |
+				GPUTextureUsage.RENDER_ATTACHMENT,
+		});
+		gpuDevice.queue.copyExternalImageToTexture({ source: image }, { texture }, [
+			image.width,
+			image.height,
+		]);
 
-		const json: MsdfFontJson = await response.json();
+		return texture;
+	}
 
-		const i = fontJsonUrl.lastIndexOf("/");
-		const baseUrl = fontJsonUrl.substring(0, i + 1);
+	private createCharsBuffer(gpuDevice: GPUDevice, atlas: MsdfFontAtlas) {
+		const charsBuffer = gpuDevice.createBuffer({
+			label: "MSDF character layout buffer",
+			size: atlas.charCount * Float32Array.BYTES_PER_ELEMENT * 8,
+			usage: GPUBufferUsage.STORAGE,
+			mappedAtCreation: true,
+		});
 
-		const pages = await Promise.all(
-			json.pages.map((pageUrl) => loadImage(baseUrl + pageUrl)),
-		);
+		const charsArray = new Float32Array(charsBuffer.getMappedRange());
 
-		const chars: { [x: number]: MsdfChar } = {};
-		for (const [i, char] of json.chars.entries()) {
-			chars[char.id] = char;
-			chars[char.id].charIndex = i;
+		const u = 1 / atlas.common.scaleW;
+		const v = 1 / atlas.common.scaleH;
+
+		for (const char of Object.values(atlas.chars)) {
+			const offset = char.charIndex * 8;
+			charsArray[offset] = char.x * u; // texOffset.x
+			charsArray[offset + 1] = char.y * v; // texOffset.y
+			charsArray[offset + 2] = char.width * u; // texExtent.x
+			charsArray[offset + 3] = char.height * v; // texExtent.y
+			charsArray[offset + 4] = char.width; // size.x
+			charsArray[offset + 5] = char.height; // size.y
+			charsArray[offset + 6] = char.xoffset; // offset.x
+			charsArray[offset + 7] = -char.yoffset; // offset.y
 		}
 
-		const kernings: KerningMap = new Map();
+		charsBuffer.unmap();
 
-		if (json.kernings) {
-			for (const kearning of json.kernings) {
-				let charKerning = kernings.get(kearning.first);
-				if (!charKerning) {
-					charKerning = new Map<number, number>();
-					kernings.set(kearning.first, charKerning);
-				}
-				charKerning.set(kearning.second, kearning.amount);
-			}
-		}
-
-		return new MsdfFont(pages, json.common, chars, kernings);
+		return charsBuffer;
 	}
-
-	get lineHeight() {
-		return this.common.lineHeight;
-	}
-
-	getChar(charCode: number): MsdfChar {
-		let char = this.chars[charCode];
-		if (!char) {
-			char = this.defaultChar;
-		}
-		return char;
-	}
-
-	// Gets the distance in pixels a line should advance for a given character code. If the upcoming
-	// character code is given any kerning between the two characters will be taken into account.
-	getXAdvance(charCode: number, nextCharCode = -1): number {
-		const char = this.getChar(charCode);
-		if (nextCharCode >= 0) {
-			const kerning = this.kernings.get(charCode);
-			if (kerning) {
-				return char.xadvance + (kerning.get(nextCharCode) ?? 0);
-			}
-		}
-		return char.xadvance;
-	}
-}
-
-async function loadImage(url: string) {
-	const response = await fetch(url);
-	if (!response.ok) throw new Error(`got ${response.status} loading ${url}`);
-
-	return createImageBitmap(await response.blob());
 }
