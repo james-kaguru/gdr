@@ -6,3 +6,6 @@ pnpm-lock.yaml
 # understands MDX 1, and Starlight pages are MDX 3.
 *.md
 *.mdx
+
+# Copied from another project as is, so keep it easy to compare with the original.
+apps/website/examples/gdr/samples/glyph-text/webgpu/
