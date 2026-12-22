@@ -1,5 +1,5 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import gdr, { Geometry, gpu, TextureLoader } from "gdr";
+import gdr, { Geometry, gpu, RenderPassResource, TextureLoader } from "gdr";
 import code from "./shader.wesl?static";
 
 export default class App {
@@ -44,13 +44,6 @@ export default class App {
 			],
 		});
 
-		// One interleaved buffer; position gets @location(0), uv @location(1).
-		const vertexBuffers = device.createVertexBuffers({
-			label: quad.label,
-			data: quad.vertexArrays,
-			vertexCount: quad.vertexCount,
-		});
-
 		const texture = await new TextureLoader(device).load({
 			label: "baboon",
 			// -srgb to match the sRGB view of the canvas gdr draws into.
@@ -65,42 +58,26 @@ export default class App {
 			addressModeV: "repeat",
 		});
 
-		const bindGroup = device.createBindGroup({
-			label: "texture bind group",
-			entries: [
-				{ label: "sampler", sampler, visibility: GPUShaderStage.FRAGMENT },
-				{ label: "texture", texture, visibility: GPUShaderStage.FRAGMENT },
+		const texturedQuad = new RenderPassResource(device, {
+			label: "textured quad",
+			shader: { source: code },
+			geometry: quad,
+			bindGroups: [
+				{
+					label: "texture",
+					entries: [
+						{ label: "sampler", sampler, visibility: GPUShaderStage.FRAGMENT },
+						{ label: "texture", texture, visibility: GPUShaderStage.FRAGMENT },
+					],
+				},
 			],
-		});
-
-		const pipelineLayout = device.createPipelineLayout({
-			label: "texture",
-			bindGroupLayouts: [bindGroup.layout],
-		});
-
-		const shaderModule = device.createShaderModule({
-			label: "texture",
-			source: code,
-		});
-
-		// 4x MSAA and the depth test come with every gdr pipeline.
-		const pipeline = device.createRenderPipeline({
-			label: "texture",
-			shaderModule,
-			entryPoints: { vertex: "vertexMain", fragment: "fragmentMain" },
-			vertexLayouts: vertexBuffers.layouts,
-			layout: pipelineLayout,
-			topology: quad.topology,
 		});
 
 		// Nothing moves, so one frame is enough.
 		const encoder = device.createCommandEncoder();
 
 		encoder.renderPass({ label: "main" }, (pass) => {
-			pipeline.bindTo(pass);
-			pass.setBindGroup(0, bindGroup.gpuBindGroup);
-			vertexBuffers.bindTo(pass);
-			pass.draw(vertexBuffers.vertexCount);
+			texturedQuad.runPass(pass);
 		});
 
 		device.submit([encoder]);
