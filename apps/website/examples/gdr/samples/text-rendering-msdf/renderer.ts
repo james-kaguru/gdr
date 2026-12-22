@@ -18,7 +18,7 @@ export default class Renderer {
 		const atlas = await MsdfFontAtlas.load("/fonts/ya-hei-ascii-msdf.json");
 		const font = this.textRenderer.createFont(atlas);
 
-		this.text = this.textRenderer.formatText(font, "Hello \n World", {
+		this.text = this.textRenderer.createText(font, "Hello \n World", {
 			centered: true,
 			pixelScale: 1 / 128,
 			color: [0, 0, 1, 1],
