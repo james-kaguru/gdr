@@ -5,8 +5,8 @@ packages:
 # Versions that several packages use. A package asks for one with "catalog:", so
 # they can't end up with different versions.
 catalog:
-  '@types/three': ^0.185.1
-  '@webgpu/types': ^0.1.66
+  "@types/three": ^0.185.1
+  "@webgpu/types": ^0.1.66
   three: ^0.185.1
   typescript: ~6.0.2
 
