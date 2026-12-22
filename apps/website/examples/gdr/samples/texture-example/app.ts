@@ -1,85 +1,70 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
+import gdr, { Geometry, gpu } from "gdr";
 import code from "./shader.wesl?static";
 
-// Plain WebGPU on purpose: no gdr classes, so the texture steps are all in view
-// before they move into the engine.
+// gdr does the device, buffers, shader, pipeline and pass. The texture, the
+// sampler and their bind group are still plain WebGPU: gdr's bind groups only
+// take buffers so far.
 export default class App {
-	gpuDevice: GPUDevice | null = null;
+	device: gdr.WebGPUDevice | null = null;
 
 	async init(canvas: HTMLCanvasElement) {
 		resizeCanvas(canvas);
 
-		const ctx = canvas.getContext("webgpu");
-		if (!ctx) throw new Error("webgpu context not found");
-
-		const adapter = await navigator.gpu.requestAdapter({
-			powerPreference: "high-performance",
-		});
-		if (!adapter) throw new Error("adapter not found");
-
-		const gpuDevice = await adapter.requestDevice();
-		this.gpuDevice = gpuDevice;
-
-		gpuDevice.addEventListener("uncapturederror", (e) => {
-			console.error(e.error.message);
-		});
-
-		const format = navigator.gpu.getPreferredCanvasFormat();
-		ctx.configure({ device: gpuDevice, format });
+		const device = await gdr.createWebGPUDevice({ canvas });
+		this.device = device;
+		const { gpuDevice } = device;
 
 		// The image: the browser decodes the PNG into an ImageBitmap. We never see
 		// its bytes, it gets copied straight to the GPU below.
 		const res = await fetch("/baboon.png");
 		const imageBitmap = await createImageBitmap(await res.blob());
 
-		// A quad covering the canvas, in clip space.
-		// prettier-ignore
-		const positions = new Float32Array([
-			-1, 1, // top left
-			1, 1, // top right
-			1, -1, // bottom right
-			-1, -1, // bottom left
-		]);
-
-		// UVs go to 2, past the edge of the image, to show the address modes:
-		// U is clamped (the right half smears the last column), V repeats.
-		// prettier-ignore
-		const uvs = new Float32Array([
-			0, 0, // top left
-			2, 0, // top right
-			2, 2, // bottom right
-			0, 2, // bottom left
-		]);
-
-		// Triangle strip: top right, top left, bottom right, bottom left.
-		const indices = new Uint32Array([1, 0, 2, 3]);
-
-		const positionBuffer = gpuDevice.createBuffer({
-			label: "position buffer",
-			size: positions.byteLength,
-			usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+		// A quad covering the canvas. A triangle strip without indices: each
+		// vertex makes a triangle with the two before it.
+		const quad = new Geometry({
+			label: "quad",
+			topology: "triangle-strip",
+			vertexCount: 4,
+			vertexArrays: [
+				{
+					label: "vertices",
+					stepMode: "vertex",
+					attr: {
+						// prettier-ignore
+						position: gpu.vAttrf32(new Float32Array([
+							-1, 1, // top left
+							1, 1, // top right
+							-1, -1, // bottom left
+							1, -1, // bottom right
+						]), 2),
+						// UVs go to 2, past the edge of the image, to show the address
+						// modes: U is clamped (the right half smears the last column),
+						// V repeats.
+						// prettier-ignore
+						uv: gpu.vAttrf32(new Float32Array([
+							0, 0, // top left
+							2, 0, // top right
+							0, 2, // bottom left
+							2, 2, // bottom right
+						]), 2),
+					},
+				},
+			],
 		});
-		gpuDevice.queue.writeBuffer(positionBuffer, 0, positions);
 
-		const uvBuffer = gpuDevice.createBuffer({
-			label: "uv buffer",
-			size: uvs.byteLength,
-			usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+		// One interleaved buffer; position gets @location(0), uv @location(1).
+		const vertexBuffers = device.createVertexBuffers({
+			label: quad.label,
+			data: quad.vertexArrays,
+			vertexCount: quad.vertexCount,
 		});
-		gpuDevice.queue.writeBuffer(uvBuffer, 0, uvs);
-
-		const indexBuffer = gpuDevice.createBuffer({
-			label: "index buffer",
-			size: indices.byteLength,
-			usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
-		});
-		gpuDevice.queue.writeBuffer(indexBuffer, 0, indices);
 
 		const gpuTexture = gpuDevice.createTexture({
 			label: "baboon texture",
-			// Not -srgb: the canvas format is not sRGB either, so the bytes pass
-			// through unchanged and the colors look right.
-			format: "rgba8unorm",
+			// -srgb, because gdr draws into an sRGB view of the canvas: sampling turns
+			// the photo's sRGB bytes into linear values, and writing turns them back.
+			format: "rgba8unorm-srgb",
 			size: [imageBitmap.width, imageBitmap.height],
 			// copyExternalImageToTexture needs RENDER_ATTACHMENT as well as COPY_DST.
 			usage:
@@ -98,88 +83,69 @@ export default class App {
 
 		// How to read the texture: no data of its own, only settings.
 		const sampler = gpuDevice.createSampler({
+			label: "baboon sampler",
 			addressModeU: "clamp-to-edge",
 			addressModeV: "repeat",
 			minFilter: "linear",
 			magFilter: "linear",
 		});
 
-		const module = gpuDevice.createShaderModule({
-			label: "texture shader",
-			code,
+		// gdr pipelines use explicit layouts, not "auto", so the layout is written
+		// out here. This is what WebGPUBindGroup does for buffers.
+		const bindGroupLayout = gpuDevice.createBindGroupLayout({
+			label: "texture bind group layout",
+			entries: [
+				{ binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+				{ binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+			],
 		});
 
-		const pipeline = gpuDevice.createRenderPipeline({
-			label: "texture pipeline",
-			layout: "auto",
-			vertex: {
-				module,
-				entryPoint: "vertexMain",
-				buffers: [
-					{
-						arrayStride: 8,
-						attributes: [{ format: "float32x2", offset: 0, shaderLocation: 0 }],
-					},
-					{
-						arrayStride: 8,
-						attributes: [{ format: "float32x2", offset: 0, shaderLocation: 1 }],
-					},
-				],
-			},
-			fragment: {
-				module,
-				entryPoint: "fragmentMain",
-				targets: [{ format }],
-			},
-			primitive: {
-				topology: "triangle-strip",
-				// Indexed strips must say the index format up front.
-				stripIndexFormat: "uint32",
-				cullMode: "none",
-			},
-		});
-
-		const bindGroup = gpuDevice.createBindGroup({
+		const gpuBindGroup = gpuDevice.createBindGroup({
 			label: "texture bind group",
-			layout: pipeline.getBindGroupLayout(0),
+			layout: bindGroupLayout,
 			entries: [
 				{ binding: 0, resource: sampler },
 				// Shaders read textures through a view, not the texture itself.
-				{ binding: 1, resource: gpuTexture.createView({ dimension: "2d" }) },
+				{ binding: 1, resource: gpuTexture.createView() },
 			],
+		});
+
+		const pipelineLayout = device.createPipelineLayout({
+			label: "texture",
+			bindGroupLayouts: [bindGroupLayout],
+		});
+
+		const shaderModule = device.createShaderModule({
+			label: "texture",
+			source: code,
+		});
+
+		// 4x MSAA and the depth test come with every gdr pipeline.
+		const pipeline = device.createRenderPipeline({
+			label: "texture",
+			shaderModule,
+			entryPoints: { vertex: "vertexMain", fragment: "fragmentMain" },
+			vertexLayouts: vertexBuffers.layouts,
+			layout: pipelineLayout,
+			topology: quad.topology,
 		});
 
 		// Nothing moves, so one frame is enough.
-		const encoder = gpuDevice.createCommandEncoder({
-			label: "texture encoder",
+		const encoder = device.createCommandEncoder();
+
+		encoder.renderPass({ label: "main" }, (pass) => {
+			pipeline.bindTo(pass);
+			pass.setBindGroup(0, gpuBindGroup);
+			vertexBuffers.bindTo(pass);
+			pass.draw(vertexBuffers.vertexCount);
 		});
 
-		const pass = encoder.beginRenderPass({
-			label: "main",
-			colorAttachments: [
-				{
-					view: ctx.getCurrentTexture().createView(),
-					clearValue: { r: 0.91, g: 0.91, b: 0.91, a: 1 },
-					loadOp: "clear",
-					storeOp: "store",
-				},
-			],
-		});
-
-		pass.setPipeline(pipeline);
-		pass.setBindGroup(0, bindGroup);
-		pass.setVertexBuffer(0, positionBuffer);
-		pass.setVertexBuffer(1, uvBuffer);
-		pass.setIndexBuffer(indexBuffer, "uint32");
-		pass.drawIndexed(indices.length);
-		pass.end();
-
-		gpuDevice.queue.submit([encoder.finish()]);
+		device.submit([encoder]);
 	}
 
 	destroy() {
 		// Frees every buffer and texture made from this device.
-		this.gpuDevice?.destroy();
-		this.gpuDevice = null;
+		this.device?.gpuDevice.destroy();
+		this.device = null;
 	}
 }

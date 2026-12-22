@@ -9,7 +9,8 @@ struct VertexOut {
 @vertex
 fn vertexMain(@location(0) pos: vec2f, @location(1) uv: vec2f) -> VertexOut {
   var out: VertexOut;
-  out.pos = vec4f(pos, 1.0, 1.0);
+  // Depth 0, the near end, so the depth test every gdr pipeline has always passes.
+  out.pos = vec4f(pos, 0.0, 1.0);
   out.uv = uv;
   return out;
 }
