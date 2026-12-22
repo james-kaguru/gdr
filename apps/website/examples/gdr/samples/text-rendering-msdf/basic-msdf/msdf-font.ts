@@ -1,19 +1,58 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { KerningMap, MsdfChar } from "./types";
+import type { KerningMap, MsdfChar, MsdfFontJson } from "./types";
 
 export class MsdfFont {
 	charCount: number;
 	defaultChar: MsdfChar;
 	constructor(
-		public pipeline: GPURenderPipeline,
-		public bindGroup: GPUBindGroup,
-		public lineHeight: number,
+		public pages: ImageBitmap[],
+		public common: MsdfFontJson["common"],
 		public chars: { [x: number]: MsdfChar },
 		public kernings: KerningMap,
 	) {
 		const charArray = Object.values(chars);
 		this.charCount = charArray.length;
 		this.defaultChar = charArray[0];
+	}
+
+	static async load(fontJsonUrl: string): Promise<MsdfFont> {
+		const response = await fetch(fontJsonUrl);
+		if (!response.ok)
+			throw new Error(`got ${response.status} loading ${fontJsonUrl}`);
+
+		const json: MsdfFontJson = await response.json();
+
+		const i = fontJsonUrl.lastIndexOf("/");
+		const baseUrl = fontJsonUrl.substring(0, i + 1);
+
+		const pages = await Promise.all(
+			json.pages.map((pageUrl) => loadImage(baseUrl + pageUrl)),
+		);
+
+		const chars: { [x: number]: MsdfChar } = {};
+		for (const [i, char] of json.chars.entries()) {
+			chars[char.id] = char;
+			chars[char.id].charIndex = i;
+		}
+
+		const kernings: KerningMap = new Map();
+
+		if (json.kernings) {
+			for (const kearning of json.kernings) {
+				let charKerning = kernings.get(kearning.first);
+				if (!charKerning) {
+					charKerning = new Map<number, number>();
+					kernings.set(kearning.first, charKerning);
+				}
+				charKerning.set(kearning.second, kearning.amount);
+			}
+		}
+
+		return new MsdfFont(pages, json.common, chars, kernings);
+	}
+
+	get lineHeight() {
+		return this.common.lineHeight;
 	}
 
 	getChar(charCode: number): MsdfChar {
@@ -36,4 +75,11 @@ export class MsdfFont {
 		}
 		return char.xadvance;
 	}
+}
+
+async function loadImage(url: string) {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`got ${response.status} loading ${url}`);
+
+	return createImageBitmap(await response.blob());
 }

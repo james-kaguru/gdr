@@ -1,13 +1,12 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 import type { Mat4 } from "wgpu-matrix";
 
-import { MsdfFont } from "./msdf-font";
+import type { MsdfFont } from "./msdf-font";
 import { MsdfText } from "./msdf-text";
 import msdfTextCode from "./msdf-text.wesl?static";
 import type {
-	KerningMap,
 	MsdfChar,
-	MsdfFontJson,
+	MsdfFontResources,
 	MsdfTextFormattingOptions,
 	MsdfTextMeasurements,
 } from "./types";
@@ -121,79 +120,10 @@ export class MsdfTextRenderer {
 		});
 	}
 
-	async loadTexture(url: string) {
-		const response = await fetch(url);
-		if (!response.ok) throw new Error(`got ${response.status} loading ${url}`);
-
-		const imageBitmap = await createImageBitmap(await response.blob());
-
-		const texture = this.gpuDevice.createTexture({
-			label: `MSDF font texture ${url}`,
-			size: [imageBitmap.width, imageBitmap.height, 1],
-			format: "rgba8unorm",
-			usage:
-				GPUTextureUsage.TEXTURE_BINDING |
-				GPUTextureUsage.COPY_DST |
-				GPUTextureUsage.RENDER_ATTACHMENT,
-		});
-		this.gpuDevice.queue.copyExternalImageToTexture(
-			{ source: imageBitmap },
-			{ texture },
-			[imageBitmap.width, imageBitmap.height],
-		);
-		imageBitmap.close();
-
-		return texture;
-	}
-
-	async createFont(fontJsonUrl: string): Promise<MsdfFont> {
-		const response = await fetch(fontJsonUrl);
-		if (!response.ok)
-			throw new Error(`got ${response.status} loading ${fontJsonUrl}`);
-
-		const json: MsdfFontJson = await response.json();
-
-		const i = fontJsonUrl.lastIndexOf("/");
-		const baseUrl = fontJsonUrl.substring(0, i + 1);
-
-		const pagePromises: Promise<GPUTexture>[] = [];
-		for (const pageUrl of json.pages) {
-			pagePromises.push(this.loadTexture(baseUrl + pageUrl));
-		}
-
-		const charCount = json.chars.length;
-		const charsBuffer = this.gpuDevice.createBuffer({
-			label: "MSDF character layout buffer",
-			size: charCount * Float32Array.BYTES_PER_ELEMENT * 8,
-			usage: GPUBufferUsage.STORAGE,
-			mappedAtCreation: true,
-		});
-
-		const charsArray = new Float32Array(charsBuffer.getMappedRange());
-
-		const u = 1 / json.common.scaleW;
-		const v = 1 / json.common.scaleH;
-
-		const chars: { [x: number]: MsdfChar } = {};
-
-		let offset = 0;
-		for (const [i, char] of json.chars.entries()) {
-			chars[char.id] = char;
-			chars[char.id].charIndex = i;
-			charsArray[offset] = char.x * u; // texOffset.x
-			charsArray[offset + 1] = char.y * v; // texOffset.y
-			charsArray[offset + 2] = char.width * u; // texExtent.x
-			charsArray[offset + 3] = char.height * v; // texExtent.y
-			charsArray[offset + 4] = char.width; // size.x
-			charsArray[offset + 5] = char.height; // size.y
-			charsArray[offset + 6] = char.xoffset; // offset.x
-			charsArray[offset + 7] = -char.yoffset; // offset.y
-			offset += 8;
-		}
-
-		charsBuffer.unmap();
-
-		const pageTextures = await Promise.all(pagePromises);
+	async createFontResources(font: MsdfFont): Promise<MsdfFontResources> {
+		// TODO: Allow multi-page fonts
+		const texture = this.createFontTexture(font.pages[0]);
+		const charsBuffer = this.createCharsBuffer(font);
 
 		const bindGroup = this.gpuDevice.createBindGroup({
 			label: "msdf font bind group",
@@ -201,8 +131,7 @@ export class MsdfTextRenderer {
 			entries: [
 				{
 					binding: 0,
-					// TODO: Allow multi-page fonts
-					resource: pageTextures[0].createView(),
+					resource: texture.createView(),
 				},
 				{
 					binding: 1,
@@ -215,33 +144,65 @@ export class MsdfTextRenderer {
 			],
 		});
 
-		const kernings: KerningMap = new Map();
+		return { font, pipeline: await this.pipelinePromise, bindGroup };
+	}
 
-		if (json.kernings) {
-			for (const kearning of json.kernings) {
-				let charKerning = kernings.get(kearning.first);
-				if (!charKerning) {
-					charKerning = new Map<number, number>();
-					kernings.set(kearning.first, charKerning);
-				}
-				charKerning.set(kearning.second, kearning.amount);
-			}
+	private createFontTexture(image: ImageBitmap) {
+		const texture = this.gpuDevice.createTexture({
+			label: "MSDF font texture",
+			size: [image.width, image.height, 1],
+			format: "rgba8unorm",
+			usage:
+				GPUTextureUsage.TEXTURE_BINDING |
+				GPUTextureUsage.COPY_DST |
+				GPUTextureUsage.RENDER_ATTACHMENT,
+		});
+		this.gpuDevice.queue.copyExternalImageToTexture(
+			{ source: image },
+			{ texture },
+			[image.width, image.height],
+		);
+
+		return texture;
+	}
+
+	private createCharsBuffer(font: MsdfFont) {
+		const charsBuffer = this.gpuDevice.createBuffer({
+			label: "MSDF character layout buffer",
+			size: font.charCount * Float32Array.BYTES_PER_ELEMENT * 8,
+			usage: GPUBufferUsage.STORAGE,
+			mappedAtCreation: true,
+		});
+
+		const charsArray = new Float32Array(charsBuffer.getMappedRange());
+
+		const u = 1 / font.common.scaleW;
+		const v = 1 / font.common.scaleH;
+
+		for (const char of Object.values(font.chars)) {
+			const offset = char.charIndex * 8;
+			charsArray[offset] = char.x * u; // texOffset.x
+			charsArray[offset + 1] = char.y * v; // texOffset.y
+			charsArray[offset + 2] = char.width * u; // texExtent.x
+			charsArray[offset + 3] = char.height * v; // texExtent.y
+			charsArray[offset + 4] = char.width; // size.x
+			charsArray[offset + 5] = char.height; // size.y
+			charsArray[offset + 6] = char.xoffset; // offset.x
+			charsArray[offset + 7] = -char.yoffset; // offset.y
 		}
 
-		return new MsdfFont(
-			await this.pipelinePromise,
-			bindGroup,
-			json.common.lineHeight,
-			chars,
-			kernings,
-		);
+		charsBuffer.unmap();
+
+		return charsBuffer;
 	}
 
 	formatText(
-		font: MsdfFont,
+		fontResources: MsdfFontResources,
 		text: string,
 		options: MsdfTextFormattingOptions = {},
 	): MsdfText {
+		const { font, pipeline, bindGroup: fontBindGroup } = fontResources;
+
 		const textBuffer = this.gpuDevice.createBuffer({
 			label: "msdf text buffer",
 			size: (text.length + 6) * Float32Array.BYTES_PER_ELEMENT * 4,
@@ -297,8 +258,8 @@ export class MsdfTextRenderer {
 		const encoder = this.gpuDevice.createRenderBundleEncoder(
 			this.renderBundleDescriptor,
 		);
-		encoder.setPipeline(font.pipeline);
-		encoder.setBindGroup(0, font.bindGroup);
+		encoder.setPipeline(pipeline);
+		encoder.setBindGroup(0, fontBindGroup);
 		encoder.setBindGroup(1, bindGroup);
 		encoder.draw(4, measurements.printedCharCount);
 		const renderBundle = encoder.finish();
