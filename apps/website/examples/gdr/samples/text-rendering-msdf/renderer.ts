@@ -1,17 +1,55 @@
 import type gdr from "gdr";
-import type { Camera } from "gdr";
+import {
+	type AlignedMatrix,
+	type AlignedStruct,
+	type BindingBuffer,
+	type Camera,
+	matrices,
+	struct,
+} from "gdr";
 import { MsdfFont } from "./basic-msdf/msdf-font";
 import { MsdfText } from "./basic-msdf/msdf-text";
 import { MsdfTextRenderer } from "./basic-msdf/msdf-text-renderer";
 
+type CameraData = AlignedStruct<{
+	projection: AlignedMatrix<4, 4>;
+	view: AlignedMatrix<4, 4>;
+}>;
+
 export default class Renderer {
 	device: gdr.WebGPUDevice;
+	cameraBuffer: BindingBuffer<CameraData>;
 	textRenderer: MsdfTextRenderer;
 	text: MsdfText | null = null;
 
 	constructor({ device }: { device: gdr.WebGPUDevice }) {
 		this.device = device;
-		this.textRenderer = new MsdfTextRenderer(device.gpuDevice, device.format);
+
+		this.cameraBuffer = device.createBindingBuffer({
+			label: "camera",
+			usage: "uniform",
+			data: struct({
+				projection: matrices.mat4x4f(),
+				view: matrices.mat4x4f(),
+			}),
+		});
+
+		const cameraBindGroup = device.createBindGroup({
+			label: "camera",
+			entries: [
+				{
+					label: "camera",
+					buffer: this.cameraBuffer,
+					visibility: GPUShaderStage.VERTEX,
+				},
+			],
+		});
+
+		this.textRenderer = new MsdfTextRenderer(
+			device.gpuDevice,
+			device.format,
+			cameraBindGroup,
+		);
 	}
 
 	async init() {
@@ -26,7 +64,8 @@ export default class Renderer {
 
 	update(camera: Camera) {
 		const { viewMat, projectionMat } = camera.updateCameraMatrix();
-		this.textRenderer.updateCamera(projectionMat, viewMat);
+		this.cameraBuffer.set({ projection: projectionMat, view: viewMat });
+		this.cameraBuffer.update();
 	}
 
 	render() {

@@ -82,9 +82,8 @@ export class MsdfTextResources {
 			label: "msdf text bind group",
 			layout: textRenderer.textBindGroupLayout,
 			entries: [
-				{ binding: 0, resource: { buffer: textRenderer.cameraUniformBuffer } },
-				{ binding: 1, resource: { buffer: this.uniformBuffer } },
-				{ binding: 2, resource: { buffer: this.charBuffer } },
+				{ binding: 0, resource: { buffer: this.uniformBuffer } },
+				{ binding: 1, resource: { buffer: this.charBuffer } },
 			],
 		});
 
@@ -92,8 +91,9 @@ export class MsdfTextResources {
 			textRenderer.renderBundleDescriptor,
 		);
 		encoder.setPipeline(textRenderer.pipeline);
-		encoder.setBindGroup(0, this.fontResources.bindGroup);
-		encoder.setBindGroup(1, bindGroup);
+		encoder.setBindGroup(0, textRenderer.cameraBindGroup.gpuBindGroup);
+		encoder.setBindGroup(1, this.fontResources.bindGroup);
+		encoder.setBindGroup(2, bindGroup);
 		encoder.draw(4, charCount);
 
 		return encoder.finish();

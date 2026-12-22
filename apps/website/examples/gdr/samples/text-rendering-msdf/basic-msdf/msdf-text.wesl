@@ -29,15 +29,17 @@ struct Camera {
   view: mat4x4f,
 };
 
+// Shared by everything in the frame
+@group(0) @binding(0) var<uniform> camera: Camera;
+
 // Font bindings
-@group(0) @binding(0) var fontTexture: texture_2d<f32>;
-@group(0) @binding(1) var fontSampler: sampler;
-@group(0) @binding(2) var<storage> chars: array<Char>;
+@group(1) @binding(0) var fontTexture: texture_2d<f32>;
+@group(1) @binding(1) var fontSampler: sampler;
+@group(1) @binding(2) var<storage> chars: array<Char>;
 
 // Text bindings
-@group(1) @binding(0) var<uniform> camera: Camera;
-@group(1) @binding(1) var<uniform> text: TextUniforms;
-@group(1) @binding(2) var<storage> textChars: array<vec3f>; // x, y, char index
+@group(2) @binding(0) var<uniform> text: TextUniforms;
+@group(2) @binding(1) var<storage> textChars: array<vec3f>; // x, y, char index
 
 @vertex
 fn vertexMain(input : VertexInput) -> VertexOutput {

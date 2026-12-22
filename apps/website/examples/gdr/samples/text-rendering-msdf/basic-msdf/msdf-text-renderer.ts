@@ -1,5 +1,5 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { Mat4 } from "wgpu-matrix";
+import type { WebGPUBindGroup } from "gdr";
 
 import type { MsdfFont } from "./msdf-font";
 import { MsdfFontResources } from "./msdf-font-resources";
@@ -11,10 +11,8 @@ export class MsdfTextRenderer {
 	fontBindGroupLayout: GPUBindGroupLayout;
 	textBindGroupLayout: GPUBindGroupLayout;
 	pipeline: GPURenderPipeline;
-	cameraUniformBuffer: GPUBuffer;
 
 	renderBundleDescriptor: GPURenderBundleEncoderDescriptor;
-	cameraArray: Float32Array = new Float32Array(16 * 2);
 
 	// Weak, so fonts and texts that are no longer used take their resources with them.
 	private fontResources = new WeakMap<MsdfFont, MsdfFontResources>();
@@ -23,16 +21,11 @@ export class MsdfTextRenderer {
 	constructor(
 		public gpuDevice: GPUDevice,
 		colorFormat: GPUTextureFormat,
+		public cameraBindGroup: WebGPUBindGroup,
 	) {
 		this.renderBundleDescriptor = {
 			colorFormats: [colorFormat],
 		};
-
-		this.cameraUniformBuffer = gpuDevice.createBuffer({
-			label: "MSDF camera uniform buffer",
-			size: this.cameraArray.byteLength,
-			usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM,
-		});
 
 		this.fontBindGroupLayout = gpuDevice.createBindGroupLayout({
 			label: "MSDF font group layout",
@@ -60,16 +53,11 @@ export class MsdfTextRenderer {
 			entries: [
 				{
 					binding: 0,
-					visibility: GPUShaderStage.VERTEX,
-					buffer: {},
-				},
-				{
-					binding: 1,
 					visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
 					buffer: {},
 				},
 				{
-					binding: 2,
+					binding: 1,
 					visibility: GPUShaderStage.VERTEX,
 					buffer: { type: "read-only-storage" },
 				},
@@ -84,7 +72,11 @@ export class MsdfTextRenderer {
 		this.pipeline = gpuDevice.createRenderPipeline({
 			label: `msdf text pipeline`,
 			layout: gpuDevice.createPipelineLayout({
-				bindGroupLayouts: [this.fontBindGroupLayout, this.textBindGroupLayout],
+				bindGroupLayouts: [
+					cameraBindGroup.layout,
+					this.fontBindGroupLayout,
+					this.textBindGroupLayout,
+				],
 			}),
 			vertex: {
 				module: shaderModule,
@@ -114,16 +106,6 @@ export class MsdfTextRenderer {
 				stripIndexFormat: "uint32",
 			},
 		});
-	}
-
-	updateCamera(projection: Mat4, view: Mat4) {
-		this.cameraArray.set(projection, 0);
-		this.cameraArray.set(view, 16);
-		this.gpuDevice.queue.writeBuffer(
-			this.cameraUniformBuffer,
-			0,
-			this.cameraArray,
-		);
 	}
 
 	render(renderPass: GPURenderPassEncoder, ...texts: MsdfText[]) {
