@@ -12,33 +12,36 @@ export class MsdfText {
 
 	gpuDevice: GPUDevice;
 	font: MsdfFont;
-	measurements: MsdfTextMeasurements;
 	uniformBuffer: GPUBuffer;
-	charBuffer: GPUBuffer;
-	private renderBundle: GPURenderBundle;
+
+	// Set by setText.
+	text!: string;
+	measurements!: MsdfTextMeasurements;
+	charBuffer!: GPUBuffer;
+	private renderBundle!: GPURenderBundle;
+
+	private centered: boolean;
 
 	constructor(
-		textRenderer: MsdfTextRenderer,
+		private textRenderer: MsdfTextRenderer,
 		font: MsdfFont,
 		text: string,
 		options: MsdfTextFormattingOptions = {},
 	) {
 		this.gpuDevice = textRenderer.gpuDevice;
 		this.font = font;
+		this.centered = options.centered ?? false;
 
-		const shape = new MsdfTextShape(font.atlas, text, options);
-		this.measurements = shape.measurements;
-		this.charBuffer = this.createCharBuffer(shape.charArray);
 		this.uniformBuffer = this.gpuDevice.createBuffer({
 			label: "msdf text uniform buffer",
 			size: this.uniforms.byteLength,
 			usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 		});
-		this.renderBundle = this.createRenderBundle(textRenderer);
 
 		mat4.identity(this.uniforms);
 		this.setColor(...(options.color ?? [1, 1, 1, 1]));
 		this.setFontSize(options.fontSize ?? 1);
+		this.setText(text);
 	}
 
 	getRenderBundle() {
@@ -47,6 +50,20 @@ export class MsdfText {
 			this.gpuDevice.queue.writeBuffer(this.uniformBuffer, 0, this.uniforms);
 		}
 		return this.renderBundle;
+	}
+
+	setText(text: string) {
+		if (text === this.text) return;
+		this.text = text;
+
+		const shape = new MsdfTextShape(this.font.atlas, text, {
+			centered: this.centered,
+		});
+		this.measurements = shape.measurements;
+
+		this.charBuffer?.destroy();
+		this.charBuffer = this.createCharBuffer(shape.charArray);
+		this.renderBundle = this.createRenderBundle();
 	}
 
 	setTransform(matrix: Mat4) {
@@ -70,7 +87,8 @@ export class MsdfText {
 	private createCharBuffer(charArray: Float32Array) {
 		const charBuffer = this.gpuDevice.createBuffer({
 			label: "msdf text char buffer",
-			size: charArray.byteLength,
+			// An empty buffer can't be bound, so empty text still gets one slot.
+			size: Math.max(charArray.byteLength, 16),
 			usage: GPUBufferUsage.STORAGE,
 			mappedAtCreation: true,
 		});
@@ -81,7 +99,9 @@ export class MsdfText {
 		return charBuffer;
 	}
 
-	private createRenderBundle(textRenderer: MsdfTextRenderer) {
+	private createRenderBundle() {
+		const { textRenderer } = this;
+
 		const bindGroup = this.gpuDevice.createBindGroup({
 			label: "msdf text bind group",
 			layout: textRenderer.textBindGroupLayout,
