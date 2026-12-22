@@ -2,7 +2,7 @@
 import type { Mat4 } from "wgpu-matrix";
 
 import type { MsdfFontAtlas } from "./msdf-font-atlas";
-import type { MsdfFont } from "./msdf-font";
+import { MsdfFont } from "./msdf-font";
 import { MsdfText } from "./msdf-text";
 import msdfTextCode from "./msdf-text.wesl?static";
 import type {
@@ -109,6 +109,10 @@ export class MsdfTextRenderer {
 				stripIndexFormat: "uint32",
 			},
 		});
+	}
+
+	createFont(atlas: MsdfFontAtlas): MsdfFont {
+		return new MsdfFont(this.gpuDevice, atlas, this.fontBindGroupLayout);
 	}
 
 	formatText(
