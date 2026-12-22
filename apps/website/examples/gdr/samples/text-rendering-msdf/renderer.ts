@@ -18,9 +18,10 @@ export default class Renderer {
 			"/fonts/ya-hei-ascii-msdf.json",
 		);
 
-		this.text = this.textRenderer.formatText(font, "Hello World", {
+		this.text = this.textRenderer.formatText(font, "Hello \n World", {
 			centered: true,
 			pixelScale: 1 / 128,
+			color: [0, 0, 1, 1],
 		});
 	}
 

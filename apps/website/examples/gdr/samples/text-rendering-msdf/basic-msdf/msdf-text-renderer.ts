@@ -156,7 +156,7 @@ export class MsdfTextRenderer {
 		const i = fontJsonUrl.lastIndexOf("/");
 		const baseUrl = fontJsonUrl.substring(0, i + 1);
 
-		const pagePromises = [];
+		const pagePromises: Promise<GPUTexture>[] = [];
 		for (const pageUrl of json.pages) {
 			pagePromises.push(this.loadTexture(baseUrl + pageUrl));
 		}
@@ -334,6 +334,7 @@ export class MsdfTextRenderer {
 		let line = 0;
 		let printedCharCount = 0;
 		let nextCharCode = text.charCodeAt(0);
+
 		for (let i = 0; i < text.length; ++i) {
 			const charCode = nextCharCode;
 			nextCharCode = i < text.length - 1 ? text.charCodeAt(i + 1) : -1;

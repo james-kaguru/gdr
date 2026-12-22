@@ -27,3 +27,4 @@ dist-ssr
 .astro
 
 /tmp
+apps/website/public/tmp/
