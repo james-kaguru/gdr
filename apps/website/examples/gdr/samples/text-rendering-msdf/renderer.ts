@@ -25,11 +25,13 @@ export default class Renderer {
 		});
 	}
 
-	render(camera: Camera) {
-		if (!this.text) return;
-
+	update(camera: Camera) {
 		const { viewMat, projectionMat } = camera.updateCameraMatrix();
 		this.textRenderer.updateCamera(projectionMat, viewMat);
+	}
+
+	render() {
+		if (!this.text) return;
 
 		const encoder = this.device.createCommandEncoder();
 

@@ -38,7 +38,8 @@ export default class App {
 
 		this.loop = new gdr.AnimationLoop(() => {
 			controls.update();
-			renderer.render(camera);
+			renderer.update(camera);
+			renderer.render();
 		}).start();
 	}
 
