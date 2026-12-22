@@ -2,8 +2,6 @@ import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
 import gdr, { Geometry, gpu, TextureLoader } from "gdr";
 import code from "./shader.wesl?static";
 
-// The bind group is still plain WebGPU: gdr's bind groups only take buffers so
-// far.
 export default class App {
 	device: gdr.WebGPUDevice | null = null;
 
@@ -12,7 +10,6 @@ export default class App {
 
 		const device = await gdr.createWebGPUDevice({ canvas });
 		this.device = device;
-		const { gpuDevice } = device;
 
 		// A quad covering the canvas. A triangle strip without indices: each
 		// vertex makes a triangle with the two before it.
@@ -68,25 +65,17 @@ export default class App {
 			addressModeV: "repeat",
 		});
 
-		// gdr pipelines use explicit layouts, not "auto", so the layout is written
-		// out here. This is what WebGPUBindGroup does for buffers.
-		const bindGroupLayout = gpuDevice.createBindGroupLayout({
-			label: "texture bind group layout",
-			entries: [
-				sampler.layoutEntry(0, GPUShaderStage.FRAGMENT),
-				texture.layoutEntry(1, GPUShaderStage.FRAGMENT),
-			],
-		});
-
-		const gpuBindGroup = gpuDevice.createBindGroup({
+		const bindGroup = device.createBindGroup({
 			label: "texture bind group",
-			layout: bindGroupLayout,
-			entries: [sampler.bindGroupEntry(0), texture.bindGroupEntry(1)],
+			entries: [
+				{ label: "sampler", sampler, visibility: GPUShaderStage.FRAGMENT },
+				{ label: "texture", texture, visibility: GPUShaderStage.FRAGMENT },
+			],
 		});
 
 		const pipelineLayout = device.createPipelineLayout({
 			label: "texture",
-			bindGroupLayouts: [bindGroupLayout],
+			bindGroupLayouts: [bindGroup.layout],
 		});
 
 		const shaderModule = device.createShaderModule({
@@ -109,7 +98,7 @@ export default class App {
 
 		encoder.renderPass({ label: "main" }, (pass) => {
 			pipeline.bindTo(pass);
-			pass.setBindGroup(0, gpuBindGroup);
+			pass.setBindGroup(0, bindGroup.gpuBindGroup);
 			vertexBuffers.bindTo(pass);
 			pass.draw(vertexBuffers.vertexCount);
 		});
