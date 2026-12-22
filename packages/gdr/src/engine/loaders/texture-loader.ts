@@ -1,7 +1,7 @@
 import type { WebGPUDevice } from "../../core/webgpu-device";
 import type {
-	WebGPUTexture,
-	WebGPUTextureProps,
+	BindingTexture,
+	BindingTextureProps,
 } from "../../core/webgpu-texture";
 
 export interface TextureLoaderProps {
@@ -9,7 +9,7 @@ export interface TextureLoaderProps {
 }
 
 export interface LoadTextureProps extends Omit<
-	WebGPUTextureProps,
+	BindingTextureProps,
 	"data" | "width" | "height"
 > {
 	url: string;
@@ -24,7 +24,7 @@ export class TextureLoader {
 		this.decode = decode;
 	}
 
-	async load({ url, ...props }: LoadTextureProps): Promise<WebGPUTexture> {
+	async load({ url, ...props }: LoadTextureProps): Promise<BindingTexture> {
 		const res = await fetch(url);
 
 		if (!res.ok)
@@ -33,7 +33,7 @@ export class TextureLoader {
 		const bitmap = await createImageBitmap(await res.blob(), this.decode);
 
 		try {
-			return this.device.createTexture({ ...props, data: bitmap });
+			return this.device.createBindingTexture({ ...props, data: bitmap });
 		} finally {
 			bitmap.close();
 		}

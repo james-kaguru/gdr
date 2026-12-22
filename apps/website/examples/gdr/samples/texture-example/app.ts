@@ -74,17 +74,14 @@ export default class App {
 			label: "texture bind group layout",
 			entries: [
 				sampler.layoutEntry(0, GPUShaderStage.FRAGMENT),
-				{ binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+				texture.layoutEntry(1, GPUShaderStage.FRAGMENT),
 			],
 		});
 
 		const gpuBindGroup = gpuDevice.createBindGroup({
 			label: "texture bind group",
 			layout: bindGroupLayout,
-			entries: [
-				sampler.bindGroupEntry(0),
-				{ binding: 1, resource: texture.view },
-			],
+			entries: [sampler.bindGroupEntry(0), texture.bindGroupEntry(1)],
 		});
 
 		const pipelineLayout = device.createPipelineLayout({

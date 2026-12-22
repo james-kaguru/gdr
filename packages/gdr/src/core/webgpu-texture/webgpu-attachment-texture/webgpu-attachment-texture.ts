@@ -1,4 +1,5 @@
 import type { WebGPUDevice } from "../../webgpu-device";
+import { WebGPUTexture } from "../webgpu-texture";
 
 export interface WebGPUAttachmentTextureProps {
 	label: string;
@@ -10,8 +11,7 @@ export class WebGPUAttachmentTexture {
 	readonly device: WebGPUDevice;
 	readonly label: string;
 	readonly format: GPUTextureFormat;
-	private gpuTexture: GPUTexture | null = null;
-	private gpuView: GPUTextureView | null = null;
+	private texture: WebGPUTexture | null = null;
 
 	constructor(device: WebGPUDevice, props: WebGPUAttachmentTextureProps) {
 		this.device = device;
@@ -22,24 +22,20 @@ export class WebGPUAttachmentTexture {
 	// Every attachment of a pass must have the same size, so this makes a new
 	// texture whenever the size changes.
 	getView(width: number, height: number): GPUTextureView {
-		if (
-			this.gpuView &&
-			this.gpuTexture?.width === width &&
-			this.gpuTexture.height === height
-		)
-			return this.gpuView;
+		if (this.texture?.width === width && this.texture.height === height)
+			return this.texture.view;
 
-		this.gpuTexture?.destroy();
+		this.texture?.destroy();
 
-		this.gpuTexture = this.device.gpuDevice.createTexture({
+		this.texture = new WebGPUTexture(this.device, {
 			label: this.label,
-			size: [width, height],
 			format: this.format,
+			width,
+			height,
 			sampleCount: this.device.sampleCount,
 			usage: GPUTextureUsage.RENDER_ATTACHMENT,
 		});
-		this.gpuView = this.gpuTexture.createView();
 
-		return this.gpuView;
+		return this.texture.view;
 	}
 }

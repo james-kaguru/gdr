@@ -26,9 +26,9 @@ import {
 	type WebGPUShaderModuleProps,
 } from "../webgpu-shader-module";
 import {
+	BindingTexture,
+	type BindingTextureProps,
 	WebGPUAttachmentTexture,
-	WebGPUTexture,
-	type WebGPUTextureProps,
 } from "../webgpu-texture";
 
 type WebGPUDeviceProps = {
@@ -133,8 +133,8 @@ export class WebGPUDevice {
 		return new WebGPUComputePipeline(this, props);
 	}
 
-	createTexture(props: WebGPUTextureProps) {
-		return new WebGPUTexture(this, props);
+	createBindingTexture(props: BindingTextureProps) {
+		return new BindingTexture(this, props);
 	}
 
 	createSampler(props: WebGPUSamplerProps) {
