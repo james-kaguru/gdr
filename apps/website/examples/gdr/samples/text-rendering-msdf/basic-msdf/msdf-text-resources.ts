@@ -1,5 +1,5 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { MsdfFont } from "./msdf-font";
+import type { MsdfFontResources } from "./msdf-font-resources";
 import type { MsdfText } from "./msdf-text";
 import type { MsdfTextRenderer } from "./msdf-text-renderer";
 import type { MsdfTextShape } from "./msdf-text-shape";
@@ -18,7 +18,7 @@ export class MsdfTextResources {
 
 	constructor(
 		private textRenderer: MsdfTextRenderer,
-		private font: MsdfFont,
+		private fontResources: MsdfFontResources,
 	) {
 		this.uniformBuffer = textRenderer.gpuDevice.createBuffer({
 			label: "msdf text uniform buffer",
@@ -48,7 +48,7 @@ export class MsdfTextResources {
 
 		uniforms.set(text.updateModelMatrix(), 0);
 		uniforms.set(text.color, 16);
-		uniforms[20] = text.fontSize / text.font.atlas.lineHeight;
+		uniforms[20] = text.fontSize / text.font.lineHeight;
 
 		if (uniforms.every((value, i) => value === uploadedUniforms[i])) return;
 
@@ -92,7 +92,7 @@ export class MsdfTextResources {
 			textRenderer.renderBundleDescriptor,
 		);
 		encoder.setPipeline(textRenderer.pipeline);
-		encoder.setBindGroup(0, this.font.bindGroup);
+		encoder.setBindGroup(0, this.fontResources.bindGroup);
 		encoder.setBindGroup(1, bindGroup);
 		encoder.draw(4, charCount);
 

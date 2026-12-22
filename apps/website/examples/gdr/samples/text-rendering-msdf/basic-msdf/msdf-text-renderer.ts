@@ -1,8 +1,8 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 import type { Mat4 } from "wgpu-matrix";
 
-import type { MsdfFontAtlas } from "./msdf-font-atlas";
-import { MsdfFont } from "./msdf-font";
+import type { MsdfFont } from "./msdf-font";
+import { MsdfFontResources } from "./msdf-font-resources";
 import { MsdfText } from "./msdf-text";
 import { MsdfTextResources } from "./msdf-text-resources";
 import msdfTextCode from "./msdf-text.wesl?static";
@@ -17,7 +17,8 @@ export class MsdfTextRenderer {
 	renderBundleDescriptor: GPURenderBundleEncoderDescriptor;
 	cameraArray: Float32Array = new Float32Array(16 * 2);
 
-	// Weak, so a text that is no longer used takes its resources with it.
+	// Weak, so fonts and texts that are no longer used take their resources with them.
+	private fontResources = new WeakMap<MsdfFont, MsdfFontResources>();
 	private textResources = new WeakMap<MsdfText, MsdfTextResources>();
 
 	constructor(
@@ -116,10 +117,6 @@ export class MsdfTextRenderer {
 		});
 	}
 
-	createFont(atlas: MsdfFontAtlas): MsdfFont {
-		return new MsdfFont(this.gpuDevice, atlas, this.fontBindGroupLayout);
-	}
-
 	createText(
 		font: MsdfFont,
 		text: string,
@@ -147,10 +144,23 @@ export class MsdfTextRenderer {
 		renderPass.executeBundles(renderBundles);
 	}
 
+	private getFontResources(font: MsdfFont) {
+		let resources = this.fontResources.get(font);
+		if (!resources) {
+			resources = new MsdfFontResources(
+				this.gpuDevice,
+				font,
+				this.fontBindGroupLayout,
+			);
+			this.fontResources.set(font, resources);
+		}
+		return resources;
+	}
+
 	private getTextResources(text: MsdfText) {
 		let resources = this.textResources.get(text);
 		if (!resources) {
-			resources = new MsdfTextResources(this, text.font);
+			resources = new MsdfTextResources(this, this.getFontResources(text.font));
 			this.textResources.set(text, resources);
 		}
 		return resources;

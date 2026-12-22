@@ -1,5 +1,5 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { MsdfFontAtlas } from "./msdf-font-atlas";
+import type { MsdfFont } from "./msdf-font";
 import type { MsdfChar, MsdfTextMeasurements } from "./types";
 
 export class MsdfTextShape {
@@ -8,7 +8,7 @@ export class MsdfTextShape {
 	charArray: Float32Array;
 
 	constructor(
-		private atlas: MsdfFontAtlas,
+		private font: MsdfFont,
 		private text: string,
 		{ centered = false }: { centered?: boolean } = {},
 	) {
@@ -34,7 +34,7 @@ export class MsdfTextShape {
 	private measure(
 		charCallback?: (x: number, y: number, line: number, char: MsdfChar) => void,
 	): MsdfTextMeasurements {
-		const { atlas, text } = this;
+		const { font, text } = this;
 
 		let maxWidth = 0;
 		const lineWidths: number[] = [];
@@ -55,13 +55,13 @@ export class MsdfTextShape {
 					line++;
 					maxWidth = Math.max(maxWidth, textOffsetX);
 					textOffsetX = 0;
-					textOffsetY -= atlas.lineHeight;
+					textOffsetY -= font.lineHeight;
 					break;
 				case 13: // CR
 					break;
 				case 32: // Space
 					// For spaces, advance the offset without actually adding a character.
-					textOffsetX += atlas.getXAdvance(charCode);
+					textOffsetX += font.getXAdvance(charCode);
 					break;
 				default: {
 					if (charCallback) {
@@ -69,10 +69,10 @@ export class MsdfTextShape {
 							textOffsetX,
 							textOffsetY,
 							line,
-							atlas.getChar(charCode),
+							font.getChar(charCode),
 						);
 					}
-					textOffsetX += atlas.getXAdvance(charCode, nextCharCode);
+					textOffsetX += font.getXAdvance(charCode, nextCharCode);
 					printedCharCount++;
 				}
 			}
@@ -83,7 +83,7 @@ export class MsdfTextShape {
 
 		return {
 			width: maxWidth,
-			height: lineWidths.length * atlas.lineHeight,
+			height: lineWidths.length * font.lineHeight,
 			lineWidths,
 			printedCharCount,
 		};

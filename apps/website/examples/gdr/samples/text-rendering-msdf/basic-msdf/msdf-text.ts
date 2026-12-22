@@ -37,7 +37,7 @@ export class MsdfText extends Node3D {
 		if (text === this.text) return;
 		this.text = text;
 
-		this.shape = new MsdfTextShape(this.font.atlas, text, {
+		this.shape = new MsdfTextShape(this.font, text, {
 			centered: this.centered,
 		});
 	}
