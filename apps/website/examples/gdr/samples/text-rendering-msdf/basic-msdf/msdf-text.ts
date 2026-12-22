@@ -31,7 +31,7 @@ export class MsdfText {
 
 		mat4.identity(this.bufferArray);
 		this.setColor(...(options.color ?? [1, 1, 1, 1]));
-		this.setPixelScale(options.pixelScale ?? 1 / 512);
+		this.setFontSize(options.fontSize ?? 1);
 	}
 
 	getRenderBundle() {
@@ -61,8 +61,8 @@ export class MsdfText {
 		this.bufferArrayDirty = true;
 	}
 
-	setPixelScale(pixelScale: number) {
-		this.bufferArray[20] = pixelScale;
+	setFontSize(fontSize: number) {
+		this.bufferArray[20] = fontSize / this.font.atlas.lineHeight;
 		this.bufferArrayDirty = true;
 	}
 

@@ -20,7 +20,7 @@ export default class Renderer {
 
 		this.text = this.textRenderer.createText(font, "Hello \n World", {
 			centered: true,
-			pixelScale: 1 / 128,
+			fontSize: 0.35,
 			color: [0, 0, 1, 1],
 		});
 	}

@@ -36,6 +36,7 @@ export interface MsdfTextMeasurements {
 
 export interface MsdfTextFormattingOptions {
 	centered?: boolean;
-	pixelScale?: number;
+	// The height of one line, in world units.
+	fontSize?: number;
 	color?: [number, number, number, number];
 }
