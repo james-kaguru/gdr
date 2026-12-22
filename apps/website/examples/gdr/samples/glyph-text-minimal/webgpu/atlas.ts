@@ -1,7 +1,6 @@
 /** Turns glyph's portable MSDF atlas into WebGPU resources. One atlas exists per loaded font. */
 import type { PortableResource } from "@pmndrs/glyph";
 import { msdfBakedPages } from "@pmndrs/glyph/core";
-import { createBufferWithData } from "./gpu.ts";
 
 export interface Atlas {
 	/** Bound as group 1 of the glyph pipeline. */
@@ -34,7 +33,7 @@ export function createAtlasLayout(device: GPUDevice): GPUBindGroupLayout {
 }
 
 /** Creates a buffer holding `data`, which later `queue.writeBuffer` calls may update. */
-export function createBufferWithData(
+function createBufferWithData(
 	device: GPUDevice,
 	data: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>,
 	usage: GPUBufferUsageFlags,
