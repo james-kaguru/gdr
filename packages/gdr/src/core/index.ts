@@ -6,5 +6,6 @@ export * from "./webgpu-buffer";
 export * from "./webgpu-command-encoder";
 export * from "./webgpu-device";
 export * from "./webgpu-pipeline";
+export * from "./webgpu-sampler";
 export * from "./webgpu-shader-module";
 export * from "./webgpu-texture";

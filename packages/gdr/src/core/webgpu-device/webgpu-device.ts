@@ -21,6 +21,7 @@ import {
 	WebGPURenderPipeline,
 	type WebGPURenderPipelineProps,
 } from "../webgpu-pipeline";
+import { WebGPUSampler, type WebGPUSamplerProps } from "../webgpu-sampler";
 import {
 	WebGPUShaderModule,
 	type WebGPUShaderModuleProps,
@@ -131,6 +132,10 @@ export class WebGPUDevice {
 
 	createTexture(props: WebGPUTextureProps) {
 		return new WebGPUTexture(this, props);
+	}
+
+	createSampler(props: WebGPUSamplerProps) {
+		return new WebGPUSampler(this, props);
 	}
 
 	createCommandEncoder() {

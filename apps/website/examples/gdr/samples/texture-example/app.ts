@@ -2,8 +2,8 @@ import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
 import gdr, { Geometry, gpu, TextureLoader } from "gdr";
 import code from "./shader.wesl?static";
 
-// The sampler and the bind group are still plain WebGPU: gdr's bind groups
-// only take buffers so far.
+// The bind group is still plain WebGPU: gdr's bind groups only take buffers so
+// far.
 export default class App {
 	device: gdr.WebGPUDevice | null = null;
 
@@ -61,13 +61,11 @@ export default class App {
 			url: "/baboon.png",
 		});
 
-		// How to read the texture: no data of its own, only settings.
-		const sampler = gpuDevice.createSampler({
+		const sampler = device.createSampler({
 			label: "baboon sampler",
+			filter: "linear",
 			addressModeU: "clamp-to-edge",
 			addressModeV: "repeat",
-			minFilter: "linear",
-			magFilter: "linear",
 		});
 
 		// gdr pipelines use explicit layouts, not "auto", so the layout is written
@@ -75,7 +73,7 @@ export default class App {
 		const bindGroupLayout = gpuDevice.createBindGroupLayout({
 			label: "texture bind group layout",
 			entries: [
-				{ binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+				sampler.layoutEntry(0, GPUShaderStage.FRAGMENT),
 				{ binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
 			],
 		});
@@ -84,7 +82,7 @@ export default class App {
 			label: "texture bind group",
 			layout: bindGroupLayout,
 			entries: [
-				{ binding: 0, resource: sampler },
+				sampler.bindGroupEntry(0),
 				{ binding: 1, resource: texture.view },
 			],
 		});
