@@ -33,7 +33,7 @@ export default class App {
 		const imageBitmap = await createImageBitmap(await res.blob());
 
 		// A quad covering the canvas, in clip space.
-		// biome-ignore format: one vertex per line
+		// prettier-ignore
 		const positions = new Float32Array([
 			-1, 1, // top left
 			1, 1, // top right
@@ -43,7 +43,7 @@ export default class App {
 
 		// UVs go to 2, past the edge of the image, to show the address modes:
 		// U is clamped (the right half smears the last column), V repeats.
-		// biome-ignore format: one vertex per line
+		// prettier-ignore
 		const uvs = new Float32Array([
 			0, 0, // top left
 			2, 0, // top right
