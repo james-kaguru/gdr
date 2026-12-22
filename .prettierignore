@@ -1,0 +1,8 @@
+# Prettier already skips what .gitignore lists. These are left out on top.
+
+pnpm-lock.yaml
+
+# Biome never formatted Markdown, so leave it alone for now. Prettier only
+# understands MDX 1, and Starlight pages are MDX 3.
+*.md
+*.mdx

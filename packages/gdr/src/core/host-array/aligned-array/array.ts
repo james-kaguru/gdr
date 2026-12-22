@@ -5,9 +5,7 @@ import type { AlignedStruct } from "./struct";
 import type { AlignedVec, Vec2, Vec3, Vec4 } from "./vectors";
 
 export type AlignedArrayElement =
-	| AlignedScalar<any>
-	| AlignedVec<any>
-	| AlignedStruct<any>;
+	AlignedScalar<any> | AlignedVec<any> | AlignedStruct<any>;
 
 export interface AlignedArrayProps<TArrayType extends AlignedArrayElement> {
 	value: TArrayType;
