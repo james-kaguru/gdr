@@ -1,5 +1,4 @@
 import type { BaseAlignedArray } from "../host-array/aligned-array/base-aligned-array";
-import { WebGPUAttachmentTexture } from "../webgpu-attachment-texture";
 import {
 	WebGPUBindGroup,
 	type WebGPUBindGroupProps,
@@ -21,10 +20,16 @@ import {
 	WebGPURenderPipeline,
 	type WebGPURenderPipelineProps,
 } from "../webgpu-pipeline";
+import { WebGPUSampler, type WebGPUSamplerProps } from "../webgpu-sampler";
 import {
 	WebGPUShaderModule,
 	type WebGPUShaderModuleProps,
 } from "../webgpu-shader-module";
+import {
+	BindingTexture,
+	type BindingTextureProps,
+	WebGPUAttachmentTexture,
+} from "../webgpu-texture";
 
 type WebGPUDeviceProps = {
 	gpuDevice: GPUDevice;
@@ -126,6 +131,14 @@ export class WebGPUDevice {
 
 	createComputePipeline(props: WebGPUComputePipelineProps) {
 		return new WebGPUComputePipeline(this, props);
+	}
+
+	createBindingTexture(props: BindingTextureProps) {
+		return new BindingTexture(this, props);
+	}
+
+	createSampler(props: WebGPUSamplerProps) {
+		return new WebGPUSampler(this, props);
 	}
 
 	createCommandEncoder() {

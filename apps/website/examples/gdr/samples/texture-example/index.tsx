@@ -1,0 +1,43 @@
+import { useEffect, useRef } from "react";
+import App from "./app";
+
+export default function TextureExample() {
+	const ref = useRef<HTMLCanvasElement | null>(null);
+
+	useEffect(() => {
+		if (!ref.current) return;
+
+		const canvas = ref.current;
+		const app = new App();
+
+		let cancelled = false;
+
+		async function init() {
+			await app.init(canvas);
+
+			// Unmounted while init was still awaiting.
+			if (cancelled) {
+				app.destroy();
+			}
+		}
+
+		init();
+
+		return () => {
+			cancelled = true;
+			app.destroy();
+		};
+	}, []);
+
+	return (
+		<div>
+			<canvas
+				ref={ref}
+				style={{
+					width: 500,
+					height: 500,
+				}}
+			></canvas>
+		</div>
+	);
+}
