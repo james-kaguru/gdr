@@ -3,10 +3,9 @@ import type { Mat4 } from "wgpu-matrix";
 
 import type { MsdfFont } from "./msdf-font";
 import { MsdfFontResources } from "./msdf-font-resources";
-import { MsdfText } from "./msdf-text";
+import type { MsdfText } from "./msdf-text";
 import { MsdfTextResources } from "./msdf-text-resources";
 import msdfTextCode from "./msdf-text.wesl?static";
-import type { MsdfTextFormattingOptions } from "./types";
 
 export class MsdfTextRenderer {
 	fontBindGroupLayout: GPUBindGroupLayout;
@@ -115,14 +114,6 @@ export class MsdfTextRenderer {
 				stripIndexFormat: "uint32",
 			},
 		});
-	}
-
-	createText(
-		font: MsdfFont,
-		text: string,
-		options?: MsdfTextFormattingOptions,
-	): MsdfText {
-		return new MsdfText(font, text, options);
 	}
 
 	updateCamera(projection: Mat4, view: Mat4) {

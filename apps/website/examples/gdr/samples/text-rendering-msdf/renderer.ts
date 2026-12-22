@@ -1,7 +1,7 @@
 import type gdr from "gdr";
 import type { Camera } from "gdr";
 import { MsdfFont } from "./basic-msdf/msdf-font";
-import type { MsdfText } from "./basic-msdf/msdf-text";
+import { MsdfText } from "./basic-msdf/msdf-text";
 import { MsdfTextRenderer } from "./basic-msdf/msdf-text-renderer";
 
 export default class Renderer {
@@ -17,7 +17,7 @@ export default class Renderer {
 	async init() {
 		const font = await MsdfFont.load("/fonts/ya-hei-ascii-msdf.json");
 
-		this.text = this.textRenderer.createText(font, "Hello \n World", {
+		this.text = new MsdfText(font, "Hello \n World", {
 			centered: true,
 			fontSize: 0.35,
 			color: [0, 0, 1, 1],
