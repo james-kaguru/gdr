@@ -1,9 +1,12 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import gdr, { PerspectiveCamera } from "gdr";
+import gdr, { Gestures, OrbitControls, PerspectiveCamera } from "gdr";
 import Renderer from "./renderer";
 
 export default class App {
 	device: gdr.WebGPUDevice | null = null;
+	loop: gdr.AnimationLoop | null = null;
+	gestures: Gestures | null = null;
+	controls: OrbitControls | null = null;
 	destroyed = false;
 
 	async init(canvas: HTMLCanvasElement) {
@@ -26,12 +29,30 @@ export default class App {
 		});
 		camera.position.set(0, 0, 3);
 
-		// Nothing moves, so one frame is enough.
-		renderer.render(camera);
+		const gestures = new Gestures(canvas);
+		this.gestures = gestures;
+
+		const controls = new OrbitControls(camera, gestures);
+		controls.enableDamping = true;
+		this.controls = controls;
+
+		this.loop = new gdr.AnimationLoop(() => {
+			controls.update();
+			renderer.render(camera);
+		}).start();
 	}
 
 	destroy() {
 		this.destroyed = true;
+
+		this.loop?.stop();
+		this.loop = null;
+
+		this.controls?.dispose();
+		this.controls = null;
+
+		this.gestures?.dispose();
+		this.gestures = null;
 
 		// Frees every buffer and texture made from this device.
 		this.device?.gpuDevice.destroy();
