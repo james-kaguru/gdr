@@ -1,5 +1,5 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import gdr, { Geometry, gpu } from "gdr";
+import gdr, { Geometry, gpu, TextureLoader } from "gdr";
 import code from "./shader.wesl?static";
 
 // The sampler and the bind group are still plain WebGPU: gdr's bind groups
@@ -13,11 +13,6 @@ export default class App {
 		const device = await gdr.createWebGPUDevice({ canvas });
 		this.device = device;
 		const { gpuDevice } = device;
-
-		// The image: the browser decodes the PNG into an ImageBitmap. We never see
-		// its bytes, it gets copied straight to the GPU below.
-		const res = await fetch("/baboon.png");
-		const imageBitmap = await createImageBitmap(await res.blob());
 
 		// A quad covering the canvas. A triangle strip without indices: each
 		// vertex makes a triangle with the two before it.
@@ -59,13 +54,12 @@ export default class App {
 			vertexCount: quad.vertexCount,
 		});
 
-		const texture = device.createTexture({
+		const texture = await new TextureLoader(device).load({
 			label: "baboon",
 			// -srgb to match the sRGB view of the canvas gdr draws into.
 			format: "rgba8unorm-srgb",
-			data: imageBitmap,
+			url: "/baboon.png",
 		});
-		imageBitmap.close();
 
 		// How to read the texture: no data of its own, only settings.
 		const sampler = gpuDevice.createSampler({
