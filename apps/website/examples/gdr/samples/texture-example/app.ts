@@ -2,9 +2,8 @@ import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
 import gdr, { Geometry, gpu } from "gdr";
 import code from "./shader.wesl?static";
 
-// gdr does the device, buffers, shader, pipeline and pass. The texture, the
-// sampler and their bind group are still plain WebGPU: gdr's bind groups only
-// take buffers so far.
+// The sampler and the bind group are still plain WebGPU: gdr's bind groups
+// only take buffers so far.
 export default class App {
 	device: gdr.WebGPUDevice | null = null;
 
@@ -60,25 +59,12 @@ export default class App {
 			vertexCount: quad.vertexCount,
 		});
 
-		const gpuTexture = gpuDevice.createTexture({
-			label: "baboon texture",
-			// -srgb, because gdr draws into an sRGB view of the canvas: sampling turns
-			// the photo's sRGB bytes into linear values, and writing turns them back.
+		const texture = device.createTexture({
+			label: "baboon",
+			// -srgb to match the sRGB view of the canvas gdr draws into.
 			format: "rgba8unorm-srgb",
-			size: [imageBitmap.width, imageBitmap.height],
-			// copyExternalImageToTexture needs RENDER_ATTACHMENT as well as COPY_DST.
-			usage:
-				GPUTextureUsage.TEXTURE_BINDING |
-				GPUTextureUsage.COPY_DST |
-				GPUTextureUsage.RENDER_ATTACHMENT,
+			data: imageBitmap,
 		});
-
-		gpuDevice.queue.copyExternalImageToTexture(
-			{ source: imageBitmap },
-			{ texture: gpuTexture },
-			[imageBitmap.width, imageBitmap.height],
-		);
-		// The GPU has its copy now, so the decoded image can go.
 		imageBitmap.close();
 
 		// How to read the texture: no data of its own, only settings.
@@ -105,8 +91,7 @@ export default class App {
 			layout: bindGroupLayout,
 			entries: [
 				{ binding: 0, resource: sampler },
-				// Shaders read textures through a view, not the texture itself.
-				{ binding: 1, resource: gpuTexture.createView() },
+				{ binding: 1, resource: texture.view },
 			],
 		});
 
