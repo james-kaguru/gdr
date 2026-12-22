@@ -145,11 +145,9 @@ export class MsdfTextRenderer {
 	constructor(
 		public gpuDevice: GPUDevice,
 		colorFormat: GPUTextureFormat,
-		depthFormat: GPUTextureFormat,
 	) {
 		this.renderBundleDescriptor = {
 			colorFormats: [colorFormat],
-			depthStencilFormat: depthFormat,
 		};
 
 		this.sampler = gpuDevice.createSampler({
@@ -239,11 +237,6 @@ export class MsdfTextRenderer {
 			primitive: {
 				topology: "triangle-strip",
 				stripIndexFormat: "uint32",
-			},
-			depthStencil: {
-				depthWriteEnabled: false,
-				depthCompare: "less",
-				format: depthFormat,
 			},
 		});
 	}
