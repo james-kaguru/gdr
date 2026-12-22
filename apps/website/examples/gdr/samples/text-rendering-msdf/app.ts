@@ -1,78 +1,40 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import { mat4 } from "wgpu-matrix";
-import { MsdfTextRenderer } from "./msdf-text";
+import gdr, { PerspectiveCamera } from "gdr";
+import Renderer from "./renderer";
 
-// Plain WebGPU, trimmed down from
-// https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 export default class App {
-	private gpuDevice: GPUDevice | null = null;
-	private destroyed = false;
+	device: gdr.WebGPUDevice | null = null;
+	destroyed = false;
 
 	async init(canvas: HTMLCanvasElement) {
 		resizeCanvas(canvas);
 
-		const adapter = await navigator.gpu?.requestAdapter();
-		if (!adapter) throw new Error("WebGPU is not available");
-
-		const gpuDevice = await adapter.requestDevice();
-		this.gpuDevice = gpuDevice;
+		const device = await gdr.createWebGPUDevice({ canvas });
+		this.device = device;
 		if (this.destroyed) return this.destroy();
 
-		gpuDevice.addEventListener("uncapturederror", (event) => {
-			console.error(event.error.message);
-		});
-
-		const context = canvas.getContext("webgpu");
-		if (!context) throw new Error("webgpu context not found");
-
-		const format = navigator.gpu.getPreferredCanvasFormat();
-		context.configure({ device: gpuDevice, format });
-
-		const textRenderer = new MsdfTextRenderer(gpuDevice, format);
-		const font = await textRenderer.createFont("/fonts/ya-hei-ascii-msdf.json");
+		const renderer = new Renderer({ device });
+		await renderer.init();
 		// Destroyed while the font was loading.
 		if (this.destroyed) return;
 
-		const text = textRenderer.formatText(font, "Hello World", {
-			centered: true,
-			pixelScale: 1 / 128,
+		const camera = new PerspectiveCamera({
+			fov: (45 * Math.PI) / 180,
+			aspect: canvas.width / canvas.height,
+			near: 0.1,
+			far: 100,
 		});
-
-		textRenderer.updateCamera(
-			mat4.perspective(
-				(45 * Math.PI) / 180,
-				canvas.width / canvas.height,
-				0.1,
-				100,
-			),
-			mat4.translation([0, 0, -3]),
-		);
+		camera.position.set(0, 0, 3);
 
 		// Nothing moves, so one frame is enough.
-		const encoder = gpuDevice.createCommandEncoder();
-		const pass = encoder.beginRenderPass({
-			label: "main",
-			colorAttachments: [
-				{
-					view: context.getCurrentTexture().createView(),
-					clearValue: [0, 0, 0, 1],
-					loadOp: "clear",
-					storeOp: "store",
-				},
-			],
-		});
-
-		textRenderer.render(pass, text);
-
-		pass.end();
-		gpuDevice.queue.submit([encoder.finish()]);
+		renderer.render(camera);
 	}
 
 	destroy() {
 		this.destroyed = true;
 
 		// Frees every buffer and texture made from this device.
-		this.gpuDevice?.destroy();
-		this.gpuDevice = null;
+		this.device?.gpuDevice.destroy();
+		this.device = null;
 	}
 }
