@@ -1,5 +1,3 @@
-import type { MsdfFont } from "./msdf-font";
-
 // The kerning map stores a spare map of character ID pairs with an associated
 // X offset that should be applied to the character spacing when the second
 // character ID is rendered after the first.
@@ -40,11 +38,4 @@ export interface MsdfTextFormattingOptions {
 	centered?: boolean;
 	pixelScale?: number;
 	color?: [number, number, number, number];
-}
-
-// What the GPU needs to draw text with a font.
-export interface MsdfFontResources {
-	font: MsdfFont;
-	pipeline: GPURenderPipeline;
-	bindGroup: GPUBindGroup;
 }

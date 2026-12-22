@@ -2,11 +2,11 @@
 import type { Mat4 } from "wgpu-matrix";
 
 import type { MsdfFont } from "./msdf-font";
+import type { MsdfFontResources } from "./msdf-font-resources";
 import { MsdfText } from "./msdf-text";
 import msdfTextCode from "./msdf-text.wesl?static";
 import type {
 	MsdfChar,
-	MsdfFontResources,
 	MsdfTextFormattingOptions,
 	MsdfTextMeasurements,
 } from "./types";
@@ -14,8 +14,7 @@ import type {
 export class MsdfTextRenderer {
 	fontBindGroupLayout: GPUBindGroupLayout;
 	textBindGroupLayout: GPUBindGroupLayout;
-	pipelinePromise: Promise<GPURenderPipeline>;
-	sampler: GPUSampler;
+	pipeline: GPURenderPipeline;
 	cameraUniformBuffer: GPUBuffer;
 
 	renderBundleDescriptor: GPURenderBundleEncoderDescriptor;
@@ -28,14 +27,6 @@ export class MsdfTextRenderer {
 		this.renderBundleDescriptor = {
 			colorFormats: [colorFormat],
 		};
-
-		this.sampler = gpuDevice.createSampler({
-			label: "MSDF text sampler",
-			minFilter: "linear",
-			magFilter: "linear",
-			mipmapFilter: "linear",
-			maxAnisotropy: 16,
-		});
 
 		this.cameraUniformBuffer = gpuDevice.createBuffer({
 			label: "MSDF camera uniform buffer",
@@ -85,7 +76,7 @@ export class MsdfTextRenderer {
 			code: msdfTextCode,
 		});
 
-		this.pipelinePromise = gpuDevice.createRenderPipelineAsync({
+		this.pipeline = gpuDevice.createRenderPipeline({
 			label: `msdf text pipeline`,
 			layout: gpuDevice.createPipelineLayout({
 				bindGroupLayouts: [this.fontBindGroupLayout, this.textBindGroupLayout],
@@ -120,88 +111,12 @@ export class MsdfTextRenderer {
 		});
 	}
 
-	async createFontResources(font: MsdfFont): Promise<MsdfFontResources> {
-		// TODO: Allow multi-page fonts
-		const texture = this.createFontTexture(font.pages[0]);
-		const charsBuffer = this.createCharsBuffer(font);
-
-		const bindGroup = this.gpuDevice.createBindGroup({
-			label: "msdf font bind group",
-			layout: this.fontBindGroupLayout,
-			entries: [
-				{
-					binding: 0,
-					resource: texture.createView(),
-				},
-				{
-					binding: 1,
-					resource: this.sampler,
-				},
-				{
-					binding: 2,
-					resource: { buffer: charsBuffer },
-				},
-			],
-		});
-
-		return { font, pipeline: await this.pipelinePromise, bindGroup };
-	}
-
-	private createFontTexture(image: ImageBitmap) {
-		const texture = this.gpuDevice.createTexture({
-			label: "MSDF font texture",
-			size: [image.width, image.height, 1],
-			format: "rgba8unorm",
-			usage:
-				GPUTextureUsage.TEXTURE_BINDING |
-				GPUTextureUsage.COPY_DST |
-				GPUTextureUsage.RENDER_ATTACHMENT,
-		});
-		this.gpuDevice.queue.copyExternalImageToTexture(
-			{ source: image },
-			{ texture },
-			[image.width, image.height],
-		);
-
-		return texture;
-	}
-
-	private createCharsBuffer(font: MsdfFont) {
-		const charsBuffer = this.gpuDevice.createBuffer({
-			label: "MSDF character layout buffer",
-			size: font.charCount * Float32Array.BYTES_PER_ELEMENT * 8,
-			usage: GPUBufferUsage.STORAGE,
-			mappedAtCreation: true,
-		});
-
-		const charsArray = new Float32Array(charsBuffer.getMappedRange());
-
-		const u = 1 / font.common.scaleW;
-		const v = 1 / font.common.scaleH;
-
-		for (const char of Object.values(font.chars)) {
-			const offset = char.charIndex * 8;
-			charsArray[offset] = char.x * u; // texOffset.x
-			charsArray[offset + 1] = char.y * v; // texOffset.y
-			charsArray[offset + 2] = char.width * u; // texExtent.x
-			charsArray[offset + 3] = char.height * v; // texExtent.y
-			charsArray[offset + 4] = char.width; // size.x
-			charsArray[offset + 5] = char.height; // size.y
-			charsArray[offset + 6] = char.xoffset; // offset.x
-			charsArray[offset + 7] = -char.yoffset; // offset.y
-		}
-
-		charsBuffer.unmap();
-
-		return charsBuffer;
-	}
-
 	formatText(
 		fontResources: MsdfFontResources,
 		text: string,
 		options: MsdfTextFormattingOptions = {},
 	): MsdfText {
-		const { font, pipeline, bindGroup: fontBindGroup } = fontResources;
+		const { font } = fontResources;
 
 		const textBuffer = this.gpuDevice.createBuffer({
 			label: "msdf text buffer",
@@ -258,8 +173,8 @@ export class MsdfTextRenderer {
 		const encoder = this.gpuDevice.createRenderBundleEncoder(
 			this.renderBundleDescriptor,
 		);
-		encoder.setPipeline(pipeline);
-		encoder.setBindGroup(0, fontBindGroup);
+		encoder.setPipeline(this.pipeline);
+		encoder.setBindGroup(0, fontResources.bindGroup);
 		encoder.setBindGroup(1, bindGroup);
 		encoder.draw(4, measurements.printedCharCount);
 		const renderBundle = encoder.finish();
