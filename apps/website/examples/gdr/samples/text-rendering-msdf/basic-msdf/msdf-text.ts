@@ -1,11 +1,12 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import { mat4, type Mat4 } from "wgpu-matrix";
+import { Node3D } from "gdr";
+import { mat4 } from "wgpu-matrix";
 import type { MsdfFont } from "./msdf-font";
 import type { MsdfTextRenderer } from "./msdf-text-renderer";
 import { MsdfTextShape } from "./msdf-text-shape";
 import type { MsdfTextFormattingOptions, MsdfTextMeasurements } from "./types";
 
-export class MsdfText {
+export class MsdfText extends Node3D {
 	// transform (0-15), color (16-19), scale (20)
 	private uniforms = new Float32Array(24);
 	private uniformsDirty = true;
@@ -28,6 +29,7 @@ export class MsdfText {
 		text: string,
 		options: MsdfTextFormattingOptions = {},
 	) {
+		super();
 		this.gpuDevice = textRenderer.gpuDevice;
 		this.font = font;
 		this.centered = options.centered ?? false;
@@ -38,13 +40,18 @@ export class MsdfText {
 			usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 		});
 
-		mat4.identity(this.uniforms);
 		this.setColor(...(options.color ?? [1, 1, 1, 1]));
 		this.setFontSize(options.fontSize ?? 1);
 		this.setText(text);
 	}
 
 	getRenderBundle() {
+		this.updateModelMatrix();
+		if (!mat4.equals(this.modelMatrix, this.uniforms)) {
+			this.uniforms.set(this.modelMatrix, 0);
+			this.uniformsDirty = true;
+		}
+
 		if (this.uniformsDirty) {
 			this.uniformsDirty = false;
 			this.gpuDevice.queue.writeBuffer(this.uniformBuffer, 0, this.uniforms);
@@ -64,11 +71,6 @@ export class MsdfText {
 		this.charBuffer?.destroy();
 		this.charBuffer = this.createCharBuffer(shape.charArray);
 		this.renderBundle = this.createRenderBundle();
-	}
-
-	setTransform(matrix: Mat4) {
-		mat4.copy(matrix, this.uniforms);
-		this.uniformsDirty = true;
 	}
 
 	setColor(r: number, g: number, b: number, a = 1.0) {
