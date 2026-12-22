@@ -1,6 +1,6 @@
 import type gdr from "gdr";
 import type { Camera } from "gdr";
-import { type MsdfText, MsdfTextRenderer } from "./msdf-text";
+import { type MsdfText, MsdfTextRenderer } from "./basic-msdf/msdf-text";
 
 export default class Renderer {
 	device: gdr.WebGPUDevice;
