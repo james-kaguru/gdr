@@ -6,13 +6,15 @@ import { MsdfTextShape } from "./msdf-text-shape";
 import type { MsdfTextFormattingOptions, MsdfTextMeasurements } from "./types";
 
 export class MsdfText {
-	private bufferArray = new Float32Array(24);
-	private bufferArrayDirty = true;
+	// transform (0-15), color (16-19), scale (20)
+	private uniforms = new Float32Array(24);
+	private uniformsDirty = true;
 
 	gpuDevice: GPUDevice;
 	font: MsdfFont;
 	measurements: MsdfTextMeasurements;
-	textBuffer: GPUBuffer;
+	uniformBuffer: GPUBuffer;
+	charBuffer: GPUBuffer;
 	private renderBundle: GPURenderBundle;
 
 	constructor(
@@ -26,62 +28,57 @@ export class MsdfText {
 
 		const shape = new MsdfTextShape(font.atlas, text, options);
 		this.measurements = shape.measurements;
-		this.textBuffer = this.createTextBuffer(shape.charArray);
+		this.charBuffer = this.createCharBuffer(shape.charArray);
+		this.uniformBuffer = this.gpuDevice.createBuffer({
+			label: "msdf text uniform buffer",
+			size: this.uniforms.byteLength,
+			usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+		});
 		this.renderBundle = this.createRenderBundle(textRenderer);
 
-		mat4.identity(this.bufferArray);
+		mat4.identity(this.uniforms);
 		this.setColor(...(options.color ?? [1, 1, 1, 1]));
 		this.setFontSize(options.fontSize ?? 1);
 	}
 
 	getRenderBundle() {
-		if (this.bufferArrayDirty) {
-			this.bufferArrayDirty = false;
-			this.gpuDevice.queue.writeBuffer(
-				this.textBuffer,
-				0,
-				this.bufferArray,
-				0,
-				this.bufferArray.length,
-			);
+		if (this.uniformsDirty) {
+			this.uniformsDirty = false;
+			this.gpuDevice.queue.writeBuffer(this.uniformBuffer, 0, this.uniforms);
 		}
 		return this.renderBundle;
 	}
 
 	setTransform(matrix: Mat4) {
-		mat4.copy(matrix, this.bufferArray);
-		this.bufferArrayDirty = true;
+		mat4.copy(matrix, this.uniforms);
+		this.uniformsDirty = true;
 	}
 
 	setColor(r: number, g: number, b: number, a = 1.0) {
-		this.bufferArray[16] = r;
-		this.bufferArray[17] = g;
-		this.bufferArray[18] = b;
-		this.bufferArray[19] = a;
-		this.bufferArrayDirty = true;
+		this.uniforms[16] = r;
+		this.uniforms[17] = g;
+		this.uniforms[18] = b;
+		this.uniforms[19] = a;
+		this.uniformsDirty = true;
 	}
 
 	setFontSize(fontSize: number) {
-		this.bufferArray[20] = fontSize / this.font.atlas.lineHeight;
-		this.bufferArrayDirty = true;
+		this.uniforms[20] = fontSize / this.font.atlas.lineHeight;
+		this.uniformsDirty = true;
 	}
 
-	private createTextBuffer(charArray: Float32Array) {
-		const textBuffer = this.gpuDevice.createBuffer({
-			label: "msdf text buffer",
-			size: this.bufferArray.byteLength + charArray.byteLength,
-			usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+	private createCharBuffer(charArray: Float32Array) {
+		const charBuffer = this.gpuDevice.createBuffer({
+			label: "msdf text char buffer",
+			size: charArray.byteLength,
+			usage: GPUBufferUsage.STORAGE,
 			mappedAtCreation: true,
 		});
 
-		// The start is written by getRenderBundle.
-		new Float32Array(textBuffer.getMappedRange()).set(
-			charArray,
-			this.bufferArray.length,
-		);
-		textBuffer.unmap();
+		new Float32Array(charBuffer.getMappedRange()).set(charArray);
+		charBuffer.unmap();
 
-		return textBuffer;
+		return charBuffer;
 	}
 
 	private createRenderBundle(textRenderer: MsdfTextRenderer) {
@@ -90,7 +87,8 @@ export class MsdfText {
 			layout: textRenderer.textBindGroupLayout,
 			entries: [
 				{ binding: 0, resource: { buffer: textRenderer.cameraUniformBuffer } },
-				{ binding: 1, resource: { buffer: this.textBuffer } },
+				{ binding: 1, resource: { buffer: this.uniformBuffer } },
+				{ binding: 2, resource: { buffer: this.charBuffer } },
 			],
 		});
 

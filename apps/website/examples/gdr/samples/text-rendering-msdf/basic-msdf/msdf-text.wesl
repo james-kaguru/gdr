@@ -18,11 +18,10 @@ struct Char {
   offset: vec2f,
 };
 
-struct FormattedText {
+struct TextUniforms {
   transform: mat4x4f,
   color: vec4f,
   scale: f32,
-  chars: array<vec3f>,
 };
 
 struct Camera {
@@ -37,11 +36,12 @@ struct Camera {
 
 // Text bindings
 @group(1) @binding(0) var<uniform> camera: Camera;
-@group(1) @binding(1) var<storage> text: FormattedText;
+@group(1) @binding(1) var<uniform> text: TextUniforms;
+@group(1) @binding(2) var<storage> textChars: array<vec3f>; // x, y, char index
 
 @vertex
 fn vertexMain(input : VertexInput) -> VertexOutput {
-  let textElement = text.chars[input.instance];
+  let textElement = textChars[input.instance];
   let char = chars[u32(textElement.z)];
   let charPos = (pos[input.vertex] * char.size + textElement.xy + char.offset) * text.scale;
 

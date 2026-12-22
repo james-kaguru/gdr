@@ -62,6 +62,11 @@ export class MsdfTextRenderer {
 				{
 					binding: 1,
 					visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+					buffer: {},
+				},
+				{
+					binding: 2,
+					visibility: GPUShaderStage.VERTEX,
 					buffer: { type: "read-only-storage" },
 				},
 			],
