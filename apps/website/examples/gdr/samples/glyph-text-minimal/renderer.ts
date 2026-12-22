@@ -1,5 +1,6 @@
 import { glyph, msdf } from "@pmndrs/glyph";
 import type gdr from "gdr";
+import type { Camera } from "gdr";
 import { defineWebGPUConfig } from "./webgpu";
 
 function createTextHandle(device: gdr.WebGPUDevice) {
@@ -31,10 +32,11 @@ export default class Renderer {
 			font,
 			text: "Hello world",
 			style: { fontSize: 64, color: "#ffffff" },
+			// The middle of the text sits at its position: the world's origin.
+			constraints: { anchor: { x: "center", y: "middle" } },
 		});
-		// CSS pixels from the top left of the canvas.
-		text.transform.x = 40;
-		text.transform.y = 40;
+		// World units per pixel, so 64px text is 0.64 units tall.
+		text.transform.scale = 0.01;
 	}
 
 	update() {
@@ -43,12 +45,12 @@ export default class Renderer {
 		glyph.shape();
 	}
 
-	render() {
+	render(camera: Camera) {
 		if (!this.textHandle) return;
 
 		this.update();
 
-		const { clientWidth: width, clientHeight: height } = this.device.canvas;
+		const { viewMat, projectionMat } = camera.updateCameraMatrix();
 		const encoder = this.device.createCommandEncoder();
 
 		const pass = encoder.gpuEncoder.beginRenderPass({
@@ -63,7 +65,10 @@ export default class Renderer {
 			],
 		});
 
-		this.textHandle.draw(pass, { width, height });
+		this.textHandle.draw(pass, {
+			viewMatrix: viewMat,
+			projectionMatrix: projectionMat,
+		});
 
 		pass.end();
 

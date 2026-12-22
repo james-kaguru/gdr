@@ -3,7 +3,8 @@ import { MSDF_GLYPH_TABLE_LAYER_STEP } from "@pmndrs/glyph/core";
 /** Group 0, shared by both pipelines. `Draw` must match `writeDraw` in renderer.ts. */
 const COMMON = /* wgsl */ `
 struct Frame {
-  viewport: vec2f, // CSS pixels
+  viewMatrix: mat4x4f,
+  projectionMatrix: mat4x4f,
   time: f32,
 }
 
@@ -24,14 +25,15 @@ struct Draw {
 const TAU = 6.2831853;
 
 /**
- * Paragraph space is in CSS pixels with y down. This maps it through the text's transform to clip space.
+ * Paragraph space is in pixels with y down, the world has y up. This maps a point through the text's transform into
+ * the world, on the z = 0 plane, and then through the camera to clip space.
  * The anchor offset comes first, so the anchor lands on \`position\` and scale and rotation pivot around it.
  */
 fn project(local: vec2f) -> vec4f {
-  let p = (local + draw.anchor) * draw.scale;
+  let p = (local + draw.anchor) * vec2f(1.0, -1.0) * draw.scale;
   let r = draw.rotation;
-  let screen = vec2f(p.x * r.x - p.y * r.y, p.x * r.y + p.y * r.x) + draw.position;
-  return vec4f(screen.x / frame.viewport.x * 2.0 - 1.0, 1.0 - screen.y / frame.viewport.y * 2.0, 0.0, 1.0);
+  let world = vec2f(p.x * r.x - p.y * r.y, p.x * r.y + p.y * r.x) + draw.position;
+  return frame.projectionMatrix * frame.viewMatrix * vec4f(world, 0.0, 1.0);
 }
 
 /** Unit quad as a 4-vertex triangle strip, so no geometry buffer is needed. */

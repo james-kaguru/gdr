@@ -23,10 +23,10 @@ export interface TextMaterial {
 }
 
 /**
- * Also read on every draw. Rotation is in radians.
+ * Also read on every draw. Places the text in the world, on the z = 0 plane with y up.
  *
- * `x` and `y` place the text's anchor (`constraints.anchor`, top left by default) in CSS pixels from the top left
- * of the viewport, and `scale` and `rotation` pivot around that anchor.
+ * `x` and `y` are where the text's anchor goes (`constraints.anchor`, top left by default). `scale` is world units per
+ * pixel of text, and `rotation` is counterclockwise in radians. Both pivot around the anchor.
  */
 export interface TextTransform {
 	x: number;

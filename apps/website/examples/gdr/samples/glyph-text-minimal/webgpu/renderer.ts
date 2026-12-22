@@ -45,13 +45,15 @@ interface Draw extends Span {
 }
 
 export interface DrawOptions {
-	/** Viewport size in CSS pixels, the unit text is laid out in. */
-	readonly width: number;
-	readonly height: number;
+	/** The camera's matrices, 16 floats each, column by column. */
+	readonly viewMatrix: ArrayLike<number>;
+	readonly projectionMatrix: ArrayLike<number>;
 	/** Seconds. Drives material animation. */
 	readonly time?: number;
 }
 
+/** Bytes of the WGSL `Frame` struct: two matrices, the time, and padding up to a multiple of 16. */
+const FRAME_BYTES = 144;
 /** Bytes of the WGSL `Draw` struct. */
 const DRAW_BYTES = 96;
 
@@ -121,7 +123,7 @@ export class WebGPUTextRenderer implements GlyphRenderer<Bindings, void> {
 			[this.#frameLayout],
 		);
 		this.#frameBuffer = device.createBuffer({
-			size: 16,
+			size: FRAME_BYTES,
 			usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 		});
 		this.#emptyPlacements = device.createBuffer({
@@ -243,15 +245,15 @@ export class WebGPUTextRenderer implements GlyphRenderer<Bindings, void> {
 	 */
 	draw(
 		pass: GPURenderPassEncoder,
-		{ width, height, time = 0 }: DrawOptions,
+		{ viewMatrix, projectionMatrix, time = 0 }: DrawOptions,
 	): void {
 		if (this.#disposed) throw new Error("Renderer is disposed");
 		if (this.#draws.length === 0) return;
-		this.#device.queue.writeBuffer(
-			this.#frameBuffer,
-			0,
-			new Float32Array([width, height, time, 0]),
-		);
+		const frame = new Float32Array(FRAME_BYTES / 4);
+		frame.set(viewMatrix, 0);
+		frame.set(projectionMatrix, 16);
+		frame[32] = time;
+		this.#device.queue.writeBuffer(this.#frameBuffer, 0, frame);
 		const frameGroup = this.#writeDraws();
 
 		let pipeline: GPURenderPipeline | undefined;
