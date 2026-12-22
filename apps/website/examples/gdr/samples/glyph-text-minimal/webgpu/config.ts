@@ -5,7 +5,7 @@ import {
 	defineGlyphSchema,
 	resourceLease,
 } from "@pmndrs/glyph/core";
-import { createAtlas, createAtlasLayout } from "./atlas.ts";
+import { Atlas } from "./atlas.ts";
 import type { Bindings } from "./bindings.ts";
 import { codecDescriptor } from "./codec.ts";
 import { WebGPUTextRenderer, type DrawOptions } from "./renderer.ts";
@@ -36,7 +36,7 @@ export function defineWebGPUConfig({
 	device,
 	format: targetFormat,
 }: WebGPUConfigOptions) {
-	const atlasLayout = createAtlasLayout(device);
+	const atlasLayout = Atlas.createLayout(device);
 	return defineGlyphConfig({
 		schema,
 		fonts: { default: "msdf", formats: { msdf } },
@@ -45,7 +45,7 @@ export function defineWebGPUConfig({
 		resolve: ({ format, payload }) => {
 			if (format !== msdf.id)
 				throw new TypeError(`This renderer draws MSDF fonts, not "${format}"`);
-			const atlas = createAtlas(device, atlasLayout, payload);
+			const atlas = new Atlas(device, atlasLayout, payload);
 			return resourceLease(atlas, () => atlas.dispose());
 		},
 		renderer: ({ boundary }) => boundary.renderer,
