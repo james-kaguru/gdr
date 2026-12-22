@@ -1,4 +1,4 @@
-import type { WebGPUDevice } from "../webgpu-device";
+import type { WebGPUDevice } from "../../webgpu-device";
 
 export interface WebGPUAttachmentTextureProps {
 	label: string;

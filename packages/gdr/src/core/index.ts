@@ -1,6 +1,5 @@
 export * from "./host-array";
 export * from "./util";
-export * from "./webgpu-attachment-texture";
 export * from "./webgpu-bind-group";
 export * from "./webgpu-buffer";
 export * from "./webgpu-command-encoder";

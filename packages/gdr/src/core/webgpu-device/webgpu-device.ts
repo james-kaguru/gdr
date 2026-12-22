@@ -1,5 +1,4 @@
 import type { BaseAlignedArray } from "../host-array/aligned-array/base-aligned-array";
-import { WebGPUAttachmentTexture } from "../webgpu-attachment-texture";
 import {
 	WebGPUBindGroup,
 	type WebGPUBindGroupProps,
@@ -26,7 +25,11 @@ import {
 	WebGPUShaderModule,
 	type WebGPUShaderModuleProps,
 } from "../webgpu-shader-module";
-import { WebGPUTexture, type WebGPUTextureProps } from "../webgpu-texture";
+import {
+	WebGPUAttachmentTexture,
+	WebGPUTexture,
+	type WebGPUTextureProps,
+} from "../webgpu-texture";
 
 type WebGPUDeviceProps = {
 	gpuDevice: GPUDevice;
