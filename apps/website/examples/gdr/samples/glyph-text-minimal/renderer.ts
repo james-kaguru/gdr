@@ -2,8 +2,6 @@ import { glyph, msdf } from "@pmndrs/glyph";
 import type gdr from "gdr";
 import { defineWebGPUConfig } from "./webgpu";
 
-// A handle owns the texts and the renderer in ./webgpu. Its name must be unique
-// on the page until the handle is disposed.
 function createTextHandle(device: gdr.WebGPUDevice) {
 	return glyph.handle(
 		"glyph-text-minimal",
@@ -11,18 +9,17 @@ function createTextHandle(device: gdr.WebGPUDevice) {
 	);
 }
 
+type TextHandle = ReturnType<typeof createTextHandle>;
+
 export default class Renderer {
 	device: gdr.WebGPUDevice;
-	textHandle: ReturnType<typeof createTextHandle> | null = null;
+	textHandle: TextHandle | null = null;
 
 	constructor({ device }: { device: gdr.WebGPUDevice }) {
 		this.device = device;
 	}
 
-	/** Call once, and wait for it before the first render(). */
 	async init() {
-		// Start the Wasm engine that shapes the text, and load the font. The font
-		// was baked ahead of time: its glyphs are already in an MSDF atlas.
 		await glyph.init();
 		const font = await glyph
 			.fontFace("/fonts/inter-latin.font.glb", { format: msdf })
@@ -40,18 +37,20 @@ export default class Renderer {
 		text.transform.y = 40;
 	}
 
-	render() {
-		if (!this.textHandle) return;
-
+	update() {
 		// Shapes the text if it changed and hands it to ./webgpu. Must come before
 		// encoding, because it can replace the buffers the draw uses.
 		glyph.shape();
+	}
+
+	render() {
+		if (!this.textHandle) return;
+
+		this.update();
 
 		const { clientWidth: width, clientHeight: height } = this.device.canvas;
 		const encoder = this.device.createCommandEncoder();
 
-		// Not encoder.renderPass(): it always adds depth and multisampling, and the
-		// pipelines in ./webgpu have neither.
 		const pass = encoder.gpuEncoder.beginRenderPass({
 			label: "main",
 			colorAttachments: [
@@ -63,7 +62,9 @@ export default class Renderer {
 				},
 			],
 		});
+
 		this.textHandle.draw(pass, { width, height });
+
 		pass.end();
 
 		this.device.submit([encoder]);
