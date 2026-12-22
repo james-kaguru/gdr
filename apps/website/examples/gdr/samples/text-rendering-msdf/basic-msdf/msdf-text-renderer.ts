@@ -4,6 +4,7 @@ import type { Mat4 } from "wgpu-matrix";
 import type { MsdfFontAtlas } from "./msdf-font-atlas";
 import { MsdfFont } from "./msdf-font";
 import { MsdfText } from "./msdf-text";
+import { MsdfTextResources } from "./msdf-text-resources";
 import msdfTextCode from "./msdf-text.wesl?static";
 import type { MsdfTextFormattingOptions } from "./types";
 
@@ -15,6 +16,9 @@ export class MsdfTextRenderer {
 
 	renderBundleDescriptor: GPURenderBundleEncoderDescriptor;
 	cameraArray: Float32Array = new Float32Array(16 * 2);
+
+	// Weak, so a text that is no longer used takes its resources with it.
+	private textResources = new WeakMap<MsdfText, MsdfTextResources>();
 
 	constructor(
 		public gpuDevice: GPUDevice,
@@ -121,7 +125,7 @@ export class MsdfTextRenderer {
 		text: string,
 		options?: MsdfTextFormattingOptions,
 	): MsdfText {
-		return new MsdfText(this, font, text, options);
+		return new MsdfText(font, text, options);
 	}
 
 	updateCamera(projection: Mat4, view: Mat4) {
@@ -134,8 +138,21 @@ export class MsdfTextRenderer {
 		);
 	}
 
-	render(renderPass: GPURenderPassEncoder, ...text: MsdfText[]) {
-		const renderBundles = text.map((t) => t.getRenderBundle());
+	render(renderPass: GPURenderPassEncoder, ...texts: MsdfText[]) {
+		const renderBundles = texts.map((text) => {
+			const resources = this.getTextResources(text);
+			resources.update(text);
+			return resources.renderBundle;
+		});
 		renderPass.executeBundles(renderBundles);
+	}
+
+	private getTextResources(text: MsdfText) {
+		let resources = this.textResources.get(text);
+		if (!resources) {
+			resources = new MsdfTextResources(this, text.font);
+			this.textResources.set(text, resources);
+		}
+		return resources;
 	}
 }

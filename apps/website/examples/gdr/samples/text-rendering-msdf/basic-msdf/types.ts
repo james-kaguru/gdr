@@ -34,9 +34,11 @@ export interface MsdfTextMeasurements {
 	printedCharCount: number;
 }
 
+export type MsdfColor = [r: number, g: number, b: number, a: number];
+
 export interface MsdfTextFormattingOptions {
 	centered?: boolean;
 	// The height of one line, in world units.
 	fontSize?: number;
-	color?: [number, number, number, number];
+	color?: MsdfColor;
 }
