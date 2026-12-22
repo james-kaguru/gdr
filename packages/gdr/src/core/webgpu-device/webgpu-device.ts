@@ -25,6 +25,7 @@ import {
 	WebGPUShaderModule,
 	type WebGPUShaderModuleProps,
 } from "../webgpu-shader-module";
+import { WebGPUTexture, type WebGPUTextureProps } from "../webgpu-texture";
 
 type WebGPUDeviceProps = {
 	gpuDevice: GPUDevice;
@@ -126,6 +127,10 @@ export class WebGPUDevice {
 
 	createComputePipeline(props: WebGPUComputePipelineProps) {
 		return new WebGPUComputePipeline(this, props);
+	}
+
+	createTexture(props: WebGPUTextureProps) {
+		return new WebGPUTexture(this, props);
 	}
 
 	createCommandEncoder() {
