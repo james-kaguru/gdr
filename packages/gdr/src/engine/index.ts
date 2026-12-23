@@ -1,5 +1,6 @@
 export * from "./animation";
 export * from "./camera";
+export * from "./color";
 export * from "./controls";
 export * from "./geometries";
 export * from "./gestures";
