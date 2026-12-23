@@ -7,12 +7,10 @@ import type { MsdfTextShape } from "./msdf-text-shape";
 export class MsdfTextResources {
 	uniformBuffer: GPUBuffer;
 
-	// Set by updateChars.
 	private shape?: MsdfTextShape;
 	charBuffer!: GPUBuffer;
 	renderBundle!: GPURenderBundle;
 
-	// transform (0-15), color (16-19), scale (20)
 	private uniforms = new Float32Array(24);
 	private uploadedUniforms = new Float32Array(24);
 
@@ -27,7 +25,6 @@ export class MsdfTextResources {
 		});
 	}
 
-	// Only uploads what changed since the last call.
 	update(text: MsdfText) {
 		if (text.shape !== this.shape) this.updateChars(text.shape);
 		this.updateUniforms(text);
@@ -63,7 +60,6 @@ export class MsdfTextResources {
 	private createCharBuffer(charArray: Float32Array) {
 		const charBuffer = this.textRenderer.gpuDevice.createBuffer({
 			label: "msdf text char buffer",
-			// An empty buffer can't be bound, so empty text still gets one slot.
 			size: Math.max(charArray.byteLength, 16),
 			usage: GPUBufferUsage.STORAGE,
 			mappedAtCreation: true,

@@ -1,4 +1,3 @@
-// Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 import type { WebGPUBindGroup } from "gdr";
 
 import type { MsdfFont } from "./msdf-font";

@@ -1,10 +1,8 @@
-// Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
 import type { MsdfFont } from "./msdf-font";
 import type { MsdfChar, MsdfTextMeasurements } from "./types";
 
 export class MsdfTextShape {
 	measurements: MsdfTextMeasurements;
-	// x, y, charIndex and one unused float for each printed character.
 	charArray: Float32Array;
 
 	constructor(
