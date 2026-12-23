@@ -2,8 +2,10 @@ import { faker } from "@faker-js/faker/locale/en";
 import { type MsdfColor, type MsdfFont, MsdfText } from "gdr";
 
 const COLUMNS = 10;
-const COLUMN_WIDTH = 5;
-const ROW_HEIGHT = 0.5;
+// In world units: at zoom 1 that is CSS pixels.
+const FONT_SIZE = 16;
+const COLUMN_WIDTH = 230;
+const ROW_HEIGHT = 24;
 
 const COLORS: MsdfColor[] = [
 	[1, 1, 1, 1],
@@ -23,7 +25,7 @@ export function createTexts(font: MsdfFont, count: number) {
 	return Array.from({ length: count }, (_, i) => {
 		const text = new MsdfText(font, faker.person.fullName(), {
 			centered: true,
-			fontSize: 0.35,
+			fontSize: FONT_SIZE,
 			color: faker.helpers.arrayElement(COLORS),
 		});
 

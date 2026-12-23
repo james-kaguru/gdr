@@ -57,7 +57,7 @@ export default class Renderer {
 
 		this.text = new MsdfText(font, "Hello \n World", {
 			centered: true,
-			fontSize: 0.35,
+			fontSize: 72,
 			color: [0, 0, 1, 1],
 		});
 	}

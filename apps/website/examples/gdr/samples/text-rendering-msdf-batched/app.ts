@@ -1,12 +1,12 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import gdr, { Gestures, OrbitControls, PerspectiveCamera } from "gdr";
+import gdr, { Gestures, OrthographicCamera, PanZoomControls } from "gdr";
 import Renderer from "./renderer";
 
 export default class App {
 	device: gdr.WebGPUDevice | null = null;
 	loop: gdr.AnimationLoop | null = null;
 	gestures: Gestures | null = null;
-	controls: OrbitControls | null = null;
+	controls: PanZoomControls | null = null;
 	destroyed = false;
 
 	async init(canvas: HTMLCanvasElement) {
@@ -21,23 +21,18 @@ export default class App {
 		// Destroyed while the font was loading.
 		if (this.destroyed) return;
 
-		const camera = new PerspectiveCamera({
-			fov: (45 * Math.PI) / 180,
-			aspect: canvas.width / canvas.height,
-			near: 0.1,
-			far: 200,
+		// clientWidth, not width: gestures report CSS pixels.
+		const camera = new OrthographicCamera({
+			width: canvas.clientWidth,
+			height: canvas.clientHeight,
 		});
-		camera.position.set(0, 0, 15);
 
 		const gestures = new Gestures(canvas);
 		this.gestures = gestures;
 
-		const controls = new OrbitControls(camera, gestures);
-		controls.enableDamping = true;
-		this.controls = controls;
+		this.controls = new PanZoomControls(camera, gestures);
 
 		this.loop = new gdr.AnimationLoop(() => {
-			controls.update();
 			renderer.update(camera);
 			renderer.render();
 		}).start();
