@@ -1,0 +1,47 @@
+import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
+import gdr, { OrthographicCamera, Rect } from "gdr";
+import Renderer from "./renderer";
+
+export default class App {
+	device: gdr.WebGPUDevice | null = null;
+	loop: gdr.AnimationLoop | null = null;
+
+	rect: Rect | null = null;
+
+	async init(canvas: HTMLCanvasElement) {
+		resizeCanvas(canvas);
+
+		const device = await gdr.createWebGPUDevice({ canvas });
+		this.device = device;
+
+		const renderer = new Renderer(device);
+
+		const camera = new OrthographicCamera({
+			width: canvas.clientWidth,
+			height: canvas.clientHeight,
+		});
+
+		this.rect = new Rect({
+			x: -100,
+			y: -50,
+			width: 200,
+			height: 100,
+			borderRadius: 16,
+			fill: "#3b82f6",
+			stroke: "#1e3a8a",
+			strokeWidth: 4,
+		});
+
+		this.loop = new gdr.AnimationLoop(() => {
+			renderer.render(camera);
+		}).start();
+	}
+
+	destroy() {
+		this.loop?.stop();
+		this.loop = null;
+
+		this.device?.gpuDevice.destroy();
+		this.device = null;
+	}
+}
