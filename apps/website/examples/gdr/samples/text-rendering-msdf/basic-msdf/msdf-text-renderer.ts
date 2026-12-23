@@ -1,8 +1,8 @@
 import type { WebGPUBindGroup } from "gdr";
 
-import type { MsdfFont } from "./msdf-font";
-import { MsdfFontResources } from "./msdf-font-resources";
-import type { MsdfText } from "./msdf-text";
+import type { MsdfFont } from "../msdf/msdf-font";
+import { MsdfFontResources } from "../msdf/msdf-font-resources";
+import type { MsdfText } from "../msdf/msdf-text";
 import { MsdfTextResources } from "./msdf-text-resources";
 import msdfTextCode from "./msdf-text.wesl?static";
 
