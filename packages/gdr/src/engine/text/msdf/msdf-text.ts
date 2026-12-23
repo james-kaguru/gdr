@@ -1,4 +1,4 @@
-import { Node3D } from "gdr";
+import { Node3D } from "../../node";
 import type { MsdfFont } from "./msdf-font";
 import { MsdfTextShape } from "./msdf-text-shape";
 import type { MsdfColor, MsdfTextFormattingOptions } from "./types";

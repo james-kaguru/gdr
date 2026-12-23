@@ -1,8 +1,8 @@
 // Ported from https://webgpu.github.io/webgpu-samples/?sample=textRenderingMsdf
-import type { MsdfFontResources } from "../msdf/msdf-font-resources";
-import type { MsdfText } from "../msdf/msdf-text";
+import type { MsdfFontResources } from "../msdf-font-resources";
+import type { MsdfText } from "../msdf-text";
 import type { MsdfTextRenderer } from "./msdf-text-renderer";
-import type { MsdfTextShape } from "../msdf/msdf-text-shape";
+import type { MsdfTextShape } from "../msdf-text-shape";
 
 export class MsdfTextResources {
 	uniformBuffer: GPUBuffer;

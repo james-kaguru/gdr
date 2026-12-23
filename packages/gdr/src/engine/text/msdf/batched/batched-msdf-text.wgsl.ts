@@ -1,3 +1,4 @@
+export const batchedMsdfTextShader = /* wgsl */ `
 // Positions for simple quad geometry
 const pos = array(vec2f(0, -1), vec2f(1, -1), vec2f(0, 0), vec2f(1, 0));
 
@@ -9,6 +10,7 @@ struct VertexInput {
 struct VertexOutput {
   @builtin(position) position : vec4f,
   @location(0) texcoord : vec2f,
+  @location(1) @interpolate(flat) color : vec4f,
 };
 
 struct Char {
@@ -18,7 +20,7 @@ struct Char {
   offset: vec2f,
 };
 
-struct TextUniforms {
+struct Text {
   transform: mat4x4f,
   color: vec4f,
   scale: f32,
@@ -37,15 +39,16 @@ struct Camera {
 @group(1) @binding(1) var fontSampler: sampler;
 @group(1) @binding(2) var<storage> chars: array<Char>;
 
-// Text bindings
-@group(2) @binding(0) var<uniform> text: TextUniforms;
-@group(2) @binding(1) var<storage> textChars: array<vec3f>; // x, y, char index
+// Batch bindings
+@group(2) @binding(0) var<storage> texts: array<Text>;
+@group(2) @binding(1) var<storage> letters: array<vec4f>; // x, y, char index, text index
 
 @vertex
 fn vertexMain(input : VertexInput) -> VertexOutput {
-  let textElement = textChars[input.instance];
-  let char = chars[u32(textElement.z)];
-  let charPos = (pos[input.vertex] * char.size + textElement.xy + char.offset) * text.scale;
+  let letter = letters[input.instance];
+  let char = chars[u32(letter.z)];
+  let text = texts[u32(letter.w)];
+  let charPos = (pos[input.vertex] * char.size + letter.xy + char.offset) * text.scale;
 
   var output : VertexOutput;
   output.position = camera.projection * camera.view * text.transform * vec4f(charPos, 0, 1);
@@ -53,6 +56,7 @@ fn vertexMain(input : VertexInput) -> VertexOutput {
   output.texcoord = pos[input.vertex] * vec2f(1, -1);
   output.texcoord *= char.texExtent;
   output.texcoord += char.texOffset;
+  output.color = text.color;
   return output;
 }
 
@@ -83,5 +87,6 @@ fn fragmentMain(input : VertexOutput) -> @location(0) vec4f {
     discard;
   }
 
-  return vec4f(text.color.rgb, text.color.a * alpha);
+  return vec4f(input.color.rgb, input.color.a * alpha);
 }
+`;

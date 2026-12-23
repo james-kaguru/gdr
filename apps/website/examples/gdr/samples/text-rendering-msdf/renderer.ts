@@ -5,11 +5,11 @@ import {
 	type BindingBuffer,
 	type Camera,
 	matrices,
+	MsdfFont,
+	MsdfText,
+	MsdfTextRenderer,
 	struct,
 } from "gdr";
-import { MsdfFont } from "./msdf/msdf-font";
-import { MsdfText } from "./msdf/msdf-text";
-import { MsdfTextRenderer } from "./basic-msdf/msdf-text-renderer";
 
 type CameraData = AlignedStruct<{
 	projection: AlignedMatrix<4, 4>;

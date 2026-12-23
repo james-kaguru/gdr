@@ -1,6 +1,6 @@
-import type { MsdfFontResources } from "../msdf/msdf-font-resources";
-import type { MsdfText } from "../msdf/msdf-text";
-import type { MsdfTextShape } from "../msdf/msdf-text-shape";
+import type { MsdfFontResources } from "../msdf-font-resources";
+import type { MsdfText } from "../msdf-text";
+import type { MsdfTextShape } from "../msdf-text-shape";
 
 const TEXT_FLOATS = 24;
 const LETTER_FLOATS = 4;

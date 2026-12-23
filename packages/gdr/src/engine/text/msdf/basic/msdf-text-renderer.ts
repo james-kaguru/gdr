@@ -1,10 +1,10 @@
-import type { WebGPUBindGroup } from "gdr";
+import type { WebGPUBindGroup } from "../../../../core";
 
-import type { MsdfFont } from "../msdf/msdf-font";
-import { MsdfFontResources } from "../msdf/msdf-font-resources";
-import type { MsdfText } from "../msdf/msdf-text";
+import type { MsdfFont } from "../msdf-font";
+import { MsdfFontResources } from "../msdf-font-resources";
+import type { MsdfText } from "../msdf-text";
 import { MsdfTextResources } from "./msdf-text-resources";
-import msdfTextCode from "./msdf-text.wesl?static";
+import { msdfTextShader } from "./msdf-text.wgsl";
 
 export class MsdfTextRenderer {
 	fontBindGroupLayout: GPUBindGroupLayout;
@@ -65,7 +65,7 @@ export class MsdfTextRenderer {
 
 		const shaderModule = gpuDevice.createShaderModule({
 			label: "MSDF text shader",
-			code: msdfTextCode,
+			code: msdfTextShader,
 		});
 
 		this.pipeline = gpuDevice.createRenderPipeline({

@@ -1,9 +1,9 @@
-import type { WebGPUBindGroup } from "gdr";
+import type { WebGPUBindGroup } from "../../../../core";
 
-import type { MsdfFont } from "../msdf/msdf-font";
-import { MsdfFontResources } from "../msdf/msdf-font-resources";
-import type { MsdfText } from "../msdf/msdf-text";
-import batchedMsdfTextCode from "./batched-msdf-text.wesl?static";
+import type { MsdfFont } from "../msdf-font";
+import { MsdfFontResources } from "../msdf-font-resources";
+import type { MsdfText } from "../msdf-text";
+import { batchedMsdfTextShader } from "./batched-msdf-text.wgsl";
 import { MsdfTextBatch } from "./msdf-text-batch";
 
 // Experimental: draws all the texts of a font with one draw call.
@@ -59,7 +59,7 @@ export class BatchedMsdfTextRenderer {
 
 		const shaderModule = gpuDevice.createShaderModule({
 			label: "batched MSDF text shader",
-			code: batchedMsdfTextCode,
+			code: batchedMsdfTextShader,
 		});
 
 		this.pipeline = gpuDevice.createRenderPipeline({
