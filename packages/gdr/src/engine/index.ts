@@ -8,3 +8,4 @@ export * from "./gpu-pass-resource";
 export * from "./loaders";
 export * from "./mesh";
 export * from "./node";
+export * from "./shapes";
