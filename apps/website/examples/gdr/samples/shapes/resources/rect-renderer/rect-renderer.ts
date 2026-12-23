@@ -21,6 +21,7 @@ import shaderCode from "./rect.wesl?static";
 type RectInstance = AlignedStruct<{
 	modelMatrix: AlignedMatrix<4, 4>;
 	size: AlignedVec<Vec2>;
+	radii: AlignedVec<Vec4>;
 	fill: AlignedVec<Vec4>;
 }>;
 
@@ -47,6 +48,7 @@ export class RectRenderer {
 		this.instance = struct({
 			modelMatrix: matrices.mat4x4f(),
 			size: gpu.vec2f(),
+			radii: gpu.vec4f(),
 			fill: gpu.vec4f(),
 		});
 
@@ -99,6 +101,7 @@ export class RectRenderer {
 			this.instance.set({
 				modelMatrix: rect.updateModelMatrix(),
 				size: [rect.width, rect.height],
+				radii: getRadii(rect),
 				fill: getFill(rect),
 			});
 
@@ -109,6 +112,33 @@ export class RectRenderer {
 	runPass(renderPass: GPURenderPassEncoder) {
 		this.renderPassResource.runPass(renderPass);
 	}
+}
+
+function getRadii(rect: Rect): Vec4 {
+	const width = Math.abs(rect.width);
+	const height = Math.abs(rect.height);
+	const { borderRadius } = rect;
+
+	const [topLeft, topRight, bottomRight, bottomLeft] = (
+		typeof borderRadius === "number"
+			? [borderRadius, borderRadius, borderRadius, borderRadius]
+			: borderRadius
+	).map((radius) => Math.max(0, radius));
+
+	const scale = Math.min(
+		1,
+		width / (topLeft + topRight),
+		width / (bottomLeft + bottomRight),
+		height / (topLeft + bottomLeft),
+		height / (topRight + bottomRight),
+	);
+
+	return [
+		topLeft * scale,
+		topRight * scale,
+		bottomRight * scale,
+		bottomLeft * scale,
+	];
 }
 
 function getFill(rect: Rect): Vec4 {
