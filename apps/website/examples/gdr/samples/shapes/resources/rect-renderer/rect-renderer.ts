@@ -1,9 +1,11 @@
 import {
 	type AlignedArray,
 	type AlignedMatrix,
+	type AlignedScalar,
 	type AlignedStruct,
 	type AlignedVec,
 	type BindingBuffer,
+	type Color,
 	Geometry,
 	gpu,
 	matrices,
@@ -21,8 +23,10 @@ import shaderCode from "./rect.wesl?static";
 type RectInstance = AlignedStruct<{
 	modelMatrix: AlignedMatrix<4, 4>;
 	size: AlignedVec<Vec2>;
+	strokeWidth: AlignedScalar<Float32Array<ArrayBuffer>>;
 	radii: AlignedVec<Vec4>;
 	fill: AlignedVec<Vec4>;
+	stroke: AlignedVec<Vec4>;
 }>;
 
 type RectsData = AlignedArray<RectInstance>;
@@ -48,8 +52,10 @@ export class RectRenderer {
 		this.instance = struct({
 			modelMatrix: matrices.mat4x4f(),
 			size: gpu.vec2f(),
+			strokeWidth: gpu.f32(),
 			radii: gpu.vec4f(),
 			fill: gpu.vec4f(),
+			stroke: gpu.vec4f(),
 		});
 
 		this.rectsBuffer = device.createBindingBuffer({
@@ -101,8 +107,10 @@ export class RectRenderer {
 			this.instance.set({
 				modelMatrix: rect.updateModelMatrix(),
 				size: [rect.width, rect.height],
+				strokeWidth: rect.stroke ? Math.max(0, rect.strokeWidth) : 0,
 				radii: getRadii(rect),
-				fill: getFill(rect),
+				fill: toPaint(rect.fill, rect.opacity),
+				stroke: toPaint(rect.stroke, rect.opacity),
 			});
 
 			this.rectsBuffer.set({ index, value: this.instance });
@@ -141,9 +149,9 @@ function getRadii(rect: Rect): Vec4 {
 	];
 }
 
-function getFill(rect: Rect): Vec4 {
-	if (!rect.fill) return [0, 0, 0, 0];
+function toPaint(color: Color | null, opacity: number): Vec4 {
+	if (!color) return [0, 0, 0, 0];
 
-	const { r, g, b, a } = rect.fill;
-	return [r, g, b, a * rect.opacity];
+	const { r, g, b, a } = color;
+	return [r, g, b, a * opacity];
 }
