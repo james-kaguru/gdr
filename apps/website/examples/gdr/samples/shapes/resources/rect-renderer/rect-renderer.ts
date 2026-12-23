@@ -1,0 +1,117 @@
+import {
+	type AlignedArray,
+	type AlignedMatrix,
+	type AlignedStruct,
+	type AlignedVec,
+	type BindingBuffer,
+	Geometry,
+	gpu,
+	matrices,
+	type Rect,
+	RenderPassResource,
+	struct,
+	type Vec2,
+	type Vec4,
+	type WebGPUBindGroup,
+	type WebGPUDevice,
+} from "gdr";
+import shaderCode from "./rect.wesl?static";
+
+type RectInstance = AlignedStruct<{
+	modelMatrix: AlignedMatrix<4, 4>;
+	size: AlignedVec<Vec2>;
+	fill: AlignedVec<Vec4>;
+}>;
+
+type RectsData = AlignedArray<RectInstance>;
+
+interface RectRendererProps {
+	cameraBindGroup: WebGPUBindGroup;
+	rects: Rect[];
+}
+
+export class RectRenderer {
+	readonly rects: Rect[];
+
+	private instance: RectInstance;
+	private rectsBuffer: BindingBuffer<RectsData>;
+	private renderPassResource: RenderPassResource;
+
+	constructor(device: WebGPUDevice, props: RectRendererProps) {
+		if (props.rects.length === 0)
+			throw new Error("RectRenderer needs at least one rect");
+
+		this.rects = props.rects;
+
+		this.instance = struct({
+			modelMatrix: matrices.mat4x4f(),
+			size: gpu.vec2f(),
+			fill: gpu.vec4f(),
+		});
+
+		this.rectsBuffer = device.createBindingBuffer({
+			label: "rects",
+			usage: "storage",
+			data: gpu.array(this.instance, this.rects.length),
+		});
+
+		this.renderPassResource = new RenderPassResource(device, {
+			label: "rects",
+			shader: { source: shaderCode },
+			geometry: new Geometry({
+				label: "rect",
+				topology: "triangle-strip",
+				vertexCount: 4,
+				instanceCount: this.rects.length,
+				vertexArrays: [
+					{
+						label: "corners",
+						stepMode: "vertex",
+						attr: {
+							corner: gpu.vAttrf32(
+								new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+								2,
+							),
+						},
+					},
+				],
+			}),
+			externalBindGroups: [props.cameraBindGroup],
+			bindGroups: [
+				{
+					label: "rects",
+					entries: [
+						{
+							label: "rects",
+							buffer: this.rectsBuffer,
+							visibility: GPUShaderStage.VERTEX,
+						},
+					],
+				},
+			],
+		});
+	}
+
+	update() {
+		for (const [index, rect] of this.rects.entries()) {
+			this.instance.set({
+				modelMatrix: rect.updateModelMatrix(),
+				size: [rect.width, rect.height],
+				fill: getFill(rect),
+			});
+
+			this.rectsBuffer.set({ index, value: this.instance });
+		}
+	}
+
+	runPass(renderPass: GPURenderPassEncoder) {
+		this.renderPassResource.runPass(renderPass);
+	}
+}
+
+function getFill(rect: Rect): Vec4 {
+	if (!rect.fill) return [0, 0, 0, 0];
+
+	const { r, g, b, a } = rect.fill;
+	return [r, g, b, a * rect.opacity];
+}

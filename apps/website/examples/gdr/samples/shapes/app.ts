@@ -14,8 +14,6 @@ export default class App {
 		const device = await gdr.createWebGPUDevice({ canvas });
 		this.device = device;
 
-		const renderer = new Renderer(device);
-
 		const camera = new OrthographicCamera({
 			width: canvas.clientWidth,
 			height: canvas.clientHeight,
@@ -31,6 +29,8 @@ export default class App {
 			stroke: "#1e3a8a",
 			strokeWidth: 4,
 		});
+
+		const renderer = new Renderer(device, { rects: [this.rect] });
 
 		this.loop = new gdr.AnimationLoop(() => {
 			renderer.render(camera);

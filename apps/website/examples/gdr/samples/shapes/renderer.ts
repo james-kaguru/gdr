@@ -4,20 +4,29 @@ import {
 	type BindingBuffer,
 	type Camera,
 	matrices,
+	type Rect,
 	struct,
+	type WebGPUBindGroup,
 	type WebGPUDevice,
 } from "gdr";
+import { RectRenderer } from "./resources/rect-renderer";
 
 type CameraData = AlignedStruct<{
 	viewMatrix: AlignedMatrix<4, 4>;
 	projectionMatrix: AlignedMatrix<4, 4>;
 }>;
 
+interface RendererProps {
+	rects: Rect[];
+}
+
 export default class Renderer {
 	device: WebGPUDevice;
 	cameraBuffer: BindingBuffer<CameraData>;
+	cameraBindGroup: WebGPUBindGroup;
+	rectRenderer: RectRenderer;
 
-	constructor(device: WebGPUDevice) {
+	constructor(device: WebGPUDevice, props: RendererProps) {
 		this.device = device;
 
 		this.cameraBuffer = device.createBindingBuffer({
@@ -28,6 +37,22 @@ export default class Renderer {
 				projectionMatrix: matrices.mat4x4f(),
 			}),
 		});
+
+		this.cameraBindGroup = device.createBindGroup({
+			label: "camera",
+			entries: [
+				{
+					label: "camera",
+					buffer: this.cameraBuffer,
+					visibility: GPUShaderStage.VERTEX,
+				},
+			],
+		});
+
+		this.rectRenderer = new RectRenderer(device, {
+			cameraBindGroup: this.cameraBindGroup,
+			rects: props.rects,
+		});
 	}
 
 	render(camera: Camera) {
@@ -37,9 +62,13 @@ export default class Renderer {
 			projectionMatrix: projectionMat,
 		});
 
+		this.rectRenderer.update();
+
 		const encoder = this.device.createCommandEncoder();
 
-		encoder.renderPass({ label: "main" }, () => {});
+		encoder.renderPass({ label: "main" }, (pass) => {
+			this.rectRenderer.runPass(pass);
+		});
 
 		this.device.submit([encoder]);
 	}
