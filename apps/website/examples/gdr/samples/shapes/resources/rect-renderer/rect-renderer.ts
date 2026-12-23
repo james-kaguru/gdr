@@ -7,6 +7,7 @@ import {
 	Geometry,
 	gpu,
 	matrices,
+	PREMULTIPLIED_ALPHA_BLEND,
 	type Rect,
 	RenderPassResource,
 	struct,
@@ -58,6 +59,7 @@ export class RectRenderer {
 		this.renderPassResource = new RenderPassResource(device, {
 			label: "rects",
 			shader: { source: shaderCode },
+			blend: PREMULTIPLIED_ALPHA_BLEND,
 			geometry: new Geometry({
 				label: "rect",
 				topology: "triangle-strip",

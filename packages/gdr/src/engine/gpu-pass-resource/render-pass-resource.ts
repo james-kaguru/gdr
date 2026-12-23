@@ -20,6 +20,7 @@ interface RenderPassResourceBaseProps extends GPUPassResourceBaseProps {
 	shader: RenderPassShader;
 	cullMode?: GPUCullMode;
 	depthStencil?: Partial<GPUDepthStencilState>;
+	blend?: GPUBlendState;
 }
 
 export type RenderPassResourceProps =
@@ -70,6 +71,7 @@ export class RenderPassResource extends GPUPassResource {
 			topology: props.geometry?.topology,
 			cullMode: props.cullMode,
 			depthStencil: props.depthStencil,
+			blend: props.blend,
 		});
 	}
 

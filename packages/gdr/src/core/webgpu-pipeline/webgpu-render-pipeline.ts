@@ -24,6 +24,7 @@ export interface WebGPURenderPipelineProps {
 	format?: GPUTextureFormat;
 	// Changes parts of the default depth test.
 	depthStencil?: Partial<GPUDepthStencilState>;
+	blend?: GPUBlendState;
 }
 
 export class WebGPURenderPipeline {
@@ -50,7 +51,9 @@ export class WebGPURenderPipeline {
 				module,
 				entryPoint: props.entryPoints.fragment,
 				constants: props.overrides,
-				targets: [{ format: props.format ?? device.viewFormat }],
+				targets: [
+					{ format: props.format ?? device.viewFormat, blend: props.blend },
+				],
 			},
 			primitive: {
 				cullMode: props.cullMode ?? "none",

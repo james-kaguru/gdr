@@ -42,5 +42,5 @@ fn fragmentMain(in: VertexOut) -> @location(0) vec4f {
         discard;
     }
 
-    return in.fill;
+    return vec4f(in.fill.rgb * in.fill.a, in.fill.a);
 }
