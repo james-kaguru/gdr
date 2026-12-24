@@ -52,6 +52,9 @@ export default class App {
 			height: 100,
 			borderRadius: 16,
 			fill: "#f97316",
+			stroke: "#7c2d12",
+			strokeWidth: 4,
+			pixelStroke: true,
 		});
 
 		const renderer = new Renderer(device, {

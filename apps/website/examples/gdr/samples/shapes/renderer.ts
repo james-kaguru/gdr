@@ -1,9 +1,11 @@
 import {
 	type AlignedMatrix,
+	type AlignedScalar,
 	type AlignedStruct,
 	type BindingBuffer,
-	type Camera,
+	gpu,
 	matrices,
+	type OrthographicCamera,
 	type Rect,
 	struct,
 	type WebGPUBindGroup,
@@ -11,10 +13,12 @@ import {
 } from "gdr";
 import { RectRenderer } from "./resources/rect-renderer";
 import { ShapeFill } from "./resources/shape-fill";
+import { ShapeLine } from "./resources/shape-line";
 
 type CameraData = AlignedStruct<{
 	viewMatrix: AlignedMatrix<4, 4>;
 	projectionMatrix: AlignedMatrix<4, 4>;
+	pixelSize: AlignedScalar<Float32Array<ArrayBuffer>>;
 }>;
 
 interface RendererProps {
@@ -27,7 +31,7 @@ export default class Renderer {
 	cameraBuffer: BindingBuffer<CameraData>;
 	cameraBindGroup: WebGPUBindGroup;
 	rectRenderer: RectRenderer;
-	shapeFills: ShapeFill[];
+	shapeLayers: (ShapeFill | ShapeLine)[];
 
 	constructor(device: WebGPUDevice, props: RendererProps) {
 		this.device = device;
@@ -38,6 +42,7 @@ export default class Renderer {
 			data: struct({
 				viewMatrix: matrices.mat4x4f(),
 				projectionMatrix: matrices.mat4x4f(),
+				pixelSize: gpu.f32(),
 			}),
 		});
 
@@ -57,30 +62,32 @@ export default class Renderer {
 			rects: props.rects,
 		});
 
-		this.shapeFills = props.shapes.map(
-			(shape) =>
-				new ShapeFill(device, {
-					cameraBindGroup: this.cameraBindGroup,
-					shape,
-				}),
-		);
+		this.shapeLayers = props.shapes.flatMap((shape) => {
+			const layerProps = { cameraBindGroup: this.cameraBindGroup, shape };
+
+			return [
+				new ShapeFill(device, layerProps),
+				new ShapeLine(device, layerProps),
+			];
+		});
 	}
 
-	render(camera: Camera) {
+	render(camera: OrthographicCamera) {
 		const { viewMat, projectionMat } = camera.updateCameraMatrix();
 		this.cameraBuffer.set({
 			viewMatrix: viewMat,
 			projectionMatrix: projectionMat,
+			pixelSize: 1 / camera.zoom,
 		});
 
 		this.rectRenderer.update();
-		for (const shapeFill of this.shapeFills) shapeFill.update();
+		for (const layer of this.shapeLayers) layer.update();
 
 		const encoder = this.device.createCommandEncoder();
 
 		encoder.renderPass({ label: "main" }, (pass) => {
 			this.rectRenderer.runPass(pass);
-			for (const shapeFill of this.shapeFills) shapeFill.runPass(pass);
+			for (const layer of this.shapeLayers) layer.runPass(pass);
 		});
 
 		this.device.submit([encoder]);
