@@ -20,3 +20,13 @@ export function getPathPoints(path: Path, divisions?: number): Vector2[] {
 
 	return points;
 }
+
+export function isPathClosed(path: Path): boolean {
+	if (path.autoClose) return true;
+	if (path.curves.length === 0) return false;
+
+	const start = path.curves[0].getPoint(0);
+	const end = path.curves[path.curves.length - 1].getPoint(1);
+
+	return start.distanceTo(end) <= MIN_DISTANCE;
+}

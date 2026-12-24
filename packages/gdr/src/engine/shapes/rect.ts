@@ -23,6 +23,7 @@ export interface RectProps {
 	fill?: ColorRepresentation | null;
 	stroke?: ColorRepresentation | null;
 	strokeWidth?: number;
+	pixelStroke?: boolean;
 	opacity?: number;
 }
 
@@ -39,6 +40,7 @@ export class Rect {
 	fill: Color | null;
 	stroke: Color | null;
 	strokeWidth: number;
+	pixelStroke: boolean;
 	opacity: number;
 
 	modelMatrix: Mat4;
@@ -61,6 +63,7 @@ export class Rect {
 					: new Color(props.fill);
 		this.stroke = props.stroke == null ? null : new Color(props.stroke);
 		this.strokeWidth = props.strokeWidth ?? 1;
+		this.pixelStroke = props.pixelStroke ?? false;
 		this.opacity = props.opacity ?? 1;
 
 		this.modelMatrix = mat4.identity();
