@@ -18,11 +18,16 @@ import {
 import { toPaint } from "../to-paint";
 import shaderCode from "./shape-line.wesl?static";
 
+const LINE_JOINS = { miter: 0, round: 1, bevel: 2 };
+const LINE_CAPS = { butt: 0, round: 1, square: 2 };
+
 type ShapeData = AlignedStruct<{
 	modelMatrix: AlignedMatrix<4, 4>;
 	stroke: AlignedVec<Vec4>;
 	strokeWidth: AlignedScalar<Float32Array<ArrayBuffer>>;
 	pixelStroke: AlignedScalar<Uint32Array<ArrayBuffer>>;
+	lineJoin: AlignedScalar<Uint32Array<ArrayBuffer>>;
+	lineCap: AlignedScalar<Uint32Array<ArrayBuffer>>;
 }>;
 
 interface ShapeLineProps {
@@ -47,6 +52,8 @@ export class ShapeLine {
 				stroke: gpu.vec4f(),
 				strokeWidth: gpu.f32(),
 				pixelStroke: gpu.u32(),
+				lineJoin: gpu.u32(),
+				lineCap: gpu.u32(),
 			}),
 		});
 
@@ -80,6 +87,8 @@ export class ShapeLine {
 			stroke: toPaint(this.shape.stroke, this.shape.opacity),
 			strokeWidth: Math.max(0, this.shape.strokeWidth),
 			pixelStroke: this.shape.pixelStroke ? 1 : 0,
+			lineJoin: LINE_JOINS[this.shape.lineJoin],
+			lineCap: LINE_CAPS[this.shape.lineCap],
 		});
 	}
 

@@ -6,6 +6,8 @@ export interface Shape2DProps extends Node2DProps {
 	stroke?: ColorRepresentation | null;
 	strokeWidth?: number;
 	pixelStroke?: boolean;
+	lineJoin?: CanvasLineJoin;
+	lineCap?: CanvasLineCap;
 	opacity?: number;
 }
 
@@ -13,6 +15,8 @@ export abstract class Shape2D extends Node2D {
 	stroke: Color | null;
 	strokeWidth: number;
 	pixelStroke: boolean;
+	lineJoin: CanvasLineJoin;
+	lineCap: CanvasLineCap;
 	opacity: number;
 
 	constructor(props: Shape2DProps = {}) {
@@ -21,6 +25,8 @@ export abstract class Shape2D extends Node2D {
 		this.stroke = props.stroke == null ? null : new Color(props.stroke);
 		this.strokeWidth = props.strokeWidth ?? 1;
 		this.pixelStroke = props.pixelStroke ?? false;
+		this.lineJoin = props.lineJoin ?? "miter";
+		this.lineCap = props.lineCap ?? "butt";
 		this.opacity = props.opacity ?? 1;
 	}
 

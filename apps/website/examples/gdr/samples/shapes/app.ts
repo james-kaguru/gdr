@@ -5,6 +5,7 @@ import gdr, {
 	OrthographicCamera,
 	PanZoomControls,
 	Rect,
+	type Vec2,
 } from "gdr";
 import Renderer from "./renderer";
 
@@ -16,7 +17,7 @@ export default class App {
 
 	rect: Rect | null = null;
 	pathRect: Rect | null = null;
-	line: Line | null = null;
+	lines: Line[] = [];
 
 	async init(canvas: HTMLCanvasElement) {
 		resizeCanvas(canvas);
@@ -64,22 +65,27 @@ export default class App {
 			pixelStroke: true,
 		});
 
-		this.line = new Line({
-			points: [
-				[-100, 90],
-				[-50, 170],
-				[0, 90],
-				[50, 170],
-				[100, 90],
-			],
+		const linePoints: Vec2[] = [
+			[-50, 0],
+			[0, 80],
+			[50, 0],
+		];
+		const lineProps = {
+			points: linePoints,
+			y: 100,
 			stroke: "#16a34a",
-			strokeWidth: 4,
-			pixelStroke: true,
-		});
+			strokeWidth: 20,
+		};
+
+		this.lines = [
+			new Line({ ...lineProps, x: -160 }),
+			new Line({ ...lineProps, x: 0, lineJoin: "round", lineCap: "round" }),
+			new Line({ ...lineProps, x: 160, lineJoin: "bevel", lineCap: "square" }),
+		];
 
 		const renderer = new Renderer(device, {
 			rects: [this.rect],
-			shapes: [this.pathRect, this.line],
+			shapes: [this.pathRect, ...this.lines],
 		});
 
 		this.loop = new gdr.AnimationLoop(() => {
