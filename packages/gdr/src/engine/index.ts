@@ -1,5 +1,6 @@
 export * from "./animation";
 export * from "./camera";
+export * from "./color";
 export * from "./controls";
 export * from "./geometries";
 export * from "./gestures";
@@ -7,3 +8,4 @@ export * from "./gpu-pass-resource";
 export * from "./loaders";
 export * from "./mesh";
 export * from "./node";
+export * from "./shapes";
