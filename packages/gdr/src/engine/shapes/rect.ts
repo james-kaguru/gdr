@@ -4,7 +4,7 @@ import { Shape2D, type Shape2DProps } from "./shape-2d";
 
 export type BorderRadius =
 	| number
-	| [
+	| readonly [
 			topLeft: number,
 			topRight: number,
 			bottomRight: number,
@@ -19,23 +19,51 @@ export interface RectProps extends Shape2DProps {
 }
 
 export class Rect extends Shape2D {
-	width: number;
-	height: number;
-	borderRadius: BorderRadius;
 	fill: Color | null;
+
+	private _width: number;
+	private _height: number;
+	private _borderRadius: BorderRadius;
 
 	constructor(props: RectProps) {
 		super(props);
 
-		this.width = props.width;
-		this.height = props.height;
-		this.borderRadius = props.borderRadius ?? 0;
+		this._width = props.width;
+		this._height = props.height;
+		this._borderRadius = props.borderRadius ?? 0;
 		this.fill =
 			props.fill === undefined
 				? new Color()
 				: props.fill === null
 					? null
 					: new Color(props.fill);
+	}
+
+	get width() {
+		return this._width;
+	}
+	set width(value: number) {
+		if (value === this._width) return;
+		this._width = value;
+		this.pathChanged();
+	}
+
+	get height() {
+		return this._height;
+	}
+	set height(value: number) {
+		if (value === this._height) return;
+		this._height = value;
+		this.pathChanged();
+	}
+
+	get borderRadius() {
+		return this._borderRadius;
+	}
+	set borderRadius(value: BorderRadius) {
+		if (value === this._borderRadius) return;
+		this._borderRadius = value;
+		this.pathChanged();
 	}
 
 	getPath() {

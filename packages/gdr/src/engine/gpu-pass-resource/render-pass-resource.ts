@@ -75,6 +75,35 @@ export class RenderPassResource extends GPUPassResource {
 		});
 	}
 
+	setGeometry(geometry: Geometry) {
+		const { label } = this;
+		const vertexBuffers = this.device.createVertexBuffers({
+			label,
+			data: geometry.vertexArrays,
+			vertexCount: geometry.vertexCount,
+			instanceCount: geometry.instanceCount,
+		});
+
+		if (
+			JSON.stringify(vertexBuffers.layouts) !==
+			JSON.stringify(this.vertexBuffers.layouts)
+		)
+			throw new Error(
+				`${label}: the new geometry has a different vertex layout`,
+			);
+
+		for (const { gpuBuffer } of this.vertexBuffers.buffers) gpuBuffer.destroy();
+		this.indexBuffer?.gpuBuffer.destroy();
+
+		this.vertexBuffers = vertexBuffers;
+		this.indexBuffer = geometry.indexArray
+			? this.device.createIndexBuffer({
+					data: geometry.indexArray,
+					label: `${label} index buffer`,
+				})
+			: null;
+	}
+
 	private getBuffers(props: RenderPassResourceProps): RenderPassBuffers {
 		if (props.geometry) {
 			const vertexBuffers = this.device.createVertexBuffers({

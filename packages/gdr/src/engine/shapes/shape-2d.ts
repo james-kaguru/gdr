@@ -19,6 +19,8 @@ export abstract class Shape2D extends Node2D {
 	lineCap: CanvasLineCap;
 	opacity: number;
 
+	private _version = 0;
+
 	constructor(props: Shape2DProps = {}) {
 		super(props);
 
@@ -28,6 +30,14 @@ export abstract class Shape2D extends Node2D {
 		this.lineJoin = props.lineJoin ?? "miter";
 		this.lineCap = props.lineCap ?? "butt";
 		this.opacity = props.opacity ?? 1;
+	}
+
+	get version() {
+		return this._version;
+	}
+
+	protected pathChanged() {
+		this._version++;
 	}
 
 	abstract getPath(): Path;
