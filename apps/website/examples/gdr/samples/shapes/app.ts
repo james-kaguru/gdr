@@ -7,6 +7,7 @@ import gdr, {
 	Rect,
 	type Vec2,
 } from "gdr";
+import { GUI } from "three/addons/libs/lil-gui.module.min.js";
 import Renderer from "./renderer";
 
 export default class App {
@@ -18,8 +19,9 @@ export default class App {
 	rect: Rect | null = null;
 	pathRect: Rect | null = null;
 	lines: Line[] = [];
+	gui: GUI | null = null;
 
-	async init(canvas: HTMLCanvasElement) {
+	async init(canvas: HTMLCanvasElement, guiContainer: HTMLElement) {
 		resizeCanvas(canvas);
 
 		const device = await gdr.createWebGPUDevice({ canvas });
@@ -53,7 +55,7 @@ export default class App {
 			strokeWidth: 4,
 		});
 
-		this.pathRect = new Rect({
+		const pathRect = new Rect({
 			x: -100,
 			y: -180,
 			width: 200,
@@ -83,9 +85,24 @@ export default class App {
 			new Line({ ...lineProps, x: 160, lineJoin: "bevel", lineCap: "square" }),
 		];
 
+		this.pathRect = pathRect;
+
+		this.gui = new GUI({
+			container: guiContainer,
+			title: "Orange rect",
+			width: 200,
+		});
+		this.gui.add(pathRect, "width", 0, 400);
+		this.gui.add(pathRect, "height", 0, 200);
+		this.gui
+			.add({ radius: 16 }, "radius", 0, 100)
+			.onChange((radius: number) => {
+				pathRect.borderRadius = radius;
+			});
+
 		const renderer = new Renderer(device, {
 			rects: [this.rect],
-			shapes: [this.pathRect, ...this.lines],
+			shapes: [pathRect, ...this.lines],
 		});
 
 		this.loop = new gdr.AnimationLoop(() => {
@@ -96,6 +113,9 @@ export default class App {
 	destroy() {
 		this.loop?.stop();
 		this.loop = null;
+
+		this.gui?.destroy();
+		this.gui = null;
 
 		this.controls?.dispose();
 		this.controls = null;

@@ -3,17 +3,19 @@ import App from "./app";
 
 export default function Shapes() {
 	const ref = useRef<HTMLCanvasElement | null>(null);
+	const guiRef = useRef<HTMLDivElement | null>(null);
 
 	useEffect(() => {
-		if (!ref.current) return;
+		if (!ref.current || !guiRef.current) return;
 
 		const canvas = ref.current;
+		const guiContainer = guiRef.current;
 		const app = new App();
 
 		let cancelled = false;
 
 		async function init() {
-			await app.init(canvas);
+			await app.init(canvas, guiContainer);
 
 			if (cancelled) {
 				app.destroy();
@@ -29,13 +31,16 @@ export default function Shapes() {
 	}, []);
 
 	return (
-		<canvas
-			ref={ref}
-			style={{
-				display: "block",
-				width: 500,
-				height: 500,
-			}}
-		></canvas>
+		<div className="not-content" style={{ position: "relative", width: 500 }}>
+			<canvas
+				ref={ref}
+				style={{
+					display: "block",
+					width: 500,
+					height: 500,
+				}}
+			></canvas>
+			<div ref={guiRef} style={{ position: "absolute", top: 8, right: 8 }} />
+		</div>
 	);
 }

@@ -32,9 +32,11 @@ export class ShapeFill {
 
 	private shapeBuffer: BindingBuffer<ShapeData>;
 	private renderPassResource: RenderPassResource;
+	private version: number;
 
 	constructor(device: WebGPUDevice, props: ShapeFillProps) {
 		this.shape = props.shape;
+		this.version = this.shape.version;
 
 		this.shapeBuffer = device.createBindingBuffer({
 			label: "shape fill",
@@ -46,10 +48,7 @@ export class ShapeFill {
 			label: "shape fill",
 			shader: { source: shaderCode },
 			blend: PREMULTIPLIED_ALPHA_BLEND,
-			geometry: new FillGeometry({
-				label: "shape fill",
-				path: this.shape.getPath(),
-			}),
+			geometry: this.createGeometry(),
 			externalBindGroups: [props.cameraBindGroup],
 			bindGroups: [
 				{
@@ -67,9 +66,21 @@ export class ShapeFill {
 	}
 
 	update() {
+		if (this.version !== this.shape.version) {
+			this.version = this.shape.version;
+			this.renderPassResource.setGeometry(this.createGeometry());
+		}
+
 		this.shapeBuffer.set({
 			modelMatrix: this.shape.updateModelMatrix(),
 			fill: toPaint(this.shape.fill, this.shape.opacity),
+		});
+	}
+
+	private createGeometry() {
+		return new FillGeometry({
+			label: "shape fill",
+			path: this.shape.getPath(),
 		});
 	}
 

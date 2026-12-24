@@ -40,9 +40,11 @@ export class ShapeLine {
 
 	private shapeBuffer: BindingBuffer<ShapeData>;
 	private renderPassResource: RenderPassResource;
+	private version: number;
 
 	constructor(device: WebGPUDevice, props: ShapeLineProps) {
 		this.shape = props.shape;
+		this.version = this.shape.version;
 
 		this.shapeBuffer = device.createBindingBuffer({
 			label: "shape line",
@@ -61,10 +63,7 @@ export class ShapeLine {
 			label: "shape line",
 			shader: { source: shaderCode },
 			blend: PREMULTIPLIED_ALPHA_BLEND,
-			geometry: new LineGeometry({
-				label: "shape line",
-				path: this.shape.getPath(),
-			}),
+			geometry: this.createGeometry(),
 			externalBindGroups: [props.cameraBindGroup],
 			bindGroups: [
 				{
@@ -82,6 +81,11 @@ export class ShapeLine {
 	}
 
 	update() {
+		if (this.version !== this.shape.version) {
+			this.version = this.shape.version;
+			this.renderPassResource.setGeometry(this.createGeometry());
+		}
+
 		this.shapeBuffer.set({
 			modelMatrix: this.shape.updateModelMatrix(),
 			stroke: toPaint(this.shape.stroke, this.shape.opacity),
@@ -89,6 +93,13 @@ export class ShapeLine {
 			pixelStroke: this.shape.pixelStroke ? 1 : 0,
 			lineJoin: LINE_JOINS[this.shape.lineJoin],
 			lineCap: LINE_CAPS[this.shape.lineCap],
+		});
+	}
+
+	private createGeometry() {
+		return new LineGeometry({
+			label: "shape line",
+			path: this.shape.getPath(),
 		});
 	}
 
