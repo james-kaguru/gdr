@@ -1,5 +1,11 @@
 import { resizeCanvas } from "@site/src/utils/dom/resize-canvas";
-import gdr, { Gestures, OrthographicCamera, PanZoomControls, Rect } from "gdr";
+import gdr, {
+	Gestures,
+	Line,
+	OrthographicCamera,
+	PanZoomControls,
+	Rect,
+} from "gdr";
 import Renderer from "./renderer";
 
 export default class App {
@@ -10,6 +16,7 @@ export default class App {
 
 	rect: Rect | null = null;
 	pathRect: Rect | null = null;
+	line: Line | null = null;
 
 	async init(canvas: HTMLCanvasElement) {
 		resizeCanvas(canvas);
@@ -57,9 +64,22 @@ export default class App {
 			pixelStroke: true,
 		});
 
+		this.line = new Line({
+			points: [
+				[-100, 90],
+				[-50, 170],
+				[0, 90],
+				[50, 170],
+				[100, 90],
+			],
+			stroke: "#16a34a",
+			strokeWidth: 4,
+			pixelStroke: true,
+		});
+
 		const renderer = new Renderer(device, {
 			rects: [this.rect],
-			shapes: [this.pathRect],
+			shapes: [this.pathRect, this.line],
 		});
 
 		this.loop = new gdr.AnimationLoop(() => {

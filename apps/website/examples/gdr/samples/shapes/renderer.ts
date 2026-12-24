@@ -6,7 +6,8 @@ import {
 	gpu,
 	matrices,
 	type OrthographicCamera,
-	type Rect,
+	Rect,
+	type Shape2D,
 	struct,
 	type WebGPUBindGroup,
 	type WebGPUDevice,
@@ -23,7 +24,7 @@ type CameraData = AlignedStruct<{
 
 interface RendererProps {
 	rects: Rect[];
-	shapes: Rect[];
+	shapes: Shape2D[];
 }
 
 export default class Renderer {
@@ -63,12 +64,13 @@ export default class Renderer {
 		});
 
 		this.shapeLayers = props.shapes.flatMap((shape) => {
-			const layerProps = { cameraBindGroup: this.cameraBindGroup, shape };
+			const { cameraBindGroup } = this;
+			const line = new ShapeLine(device, { cameraBindGroup, shape });
 
-			return [
-				new ShapeFill(device, layerProps),
-				new ShapeLine(device, layerProps),
-			];
+			if (shape instanceof Rect)
+				return [new ShapeFill(device, { cameraBindGroup, shape }), line];
+
+			return [line];
 		});
 	}
 

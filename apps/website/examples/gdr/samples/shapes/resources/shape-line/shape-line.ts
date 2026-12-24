@@ -8,8 +8,8 @@ import {
 	gpu,
 	matrices,
 	PREMULTIPLIED_ALPHA_BLEND,
-	type Rect,
 	RenderPassResource,
+	type Shape2D,
 	struct,
 	type Vec4,
 	type WebGPUBindGroup,
@@ -27,11 +27,11 @@ type ShapeData = AlignedStruct<{
 
 interface ShapeLineProps {
 	cameraBindGroup: WebGPUBindGroup;
-	shape: Rect;
+	shape: Shape2D;
 }
 
 export class ShapeLine {
-	readonly shape: Rect;
+	readonly shape: Shape2D;
 
 	private shapeBuffer: BindingBuffer<ShapeData>;
 	private renderPassResource: RenderPassResource;
