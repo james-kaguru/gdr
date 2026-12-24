@@ -5,7 +5,6 @@ import {
 	type AlignedStruct,
 	type AlignedVec,
 	type BindingBuffer,
-	type Color,
 	Geometry,
 	gpu,
 	matrices,
@@ -18,6 +17,7 @@ import {
 	type WebGPUBindGroup,
 	type WebGPUDevice,
 } from "gdr";
+import { toPaint } from "../to-paint";
 import shaderCode from "./rect.wesl?static";
 
 type RectInstance = AlignedStruct<{
@@ -147,11 +147,4 @@ function getRadii(rect: Rect): Vec4 {
 		bottomRight * scale,
 		bottomLeft * scale,
 	];
-}
-
-function toPaint(color: Color | null, opacity: number): Vec4 {
-	if (!color) return [0, 0, 0, 0];
-
-	const { r, g, b, a } = color;
-	return [r, g, b, a * opacity];
 }

@@ -9,6 +9,7 @@ export default class App {
 	controls: PanZoomControls | null = null;
 
 	rect: Rect | null = null;
+	pathRect: Rect | null = null;
 
 	async init(canvas: HTMLCanvasElement) {
 		resizeCanvas(canvas);
@@ -44,7 +45,19 @@ export default class App {
 			strokeWidth: 4,
 		});
 
-		const renderer = new Renderer(device, { rects: [this.rect] });
+		this.pathRect = new Rect({
+			x: -100,
+			y: -180,
+			width: 200,
+			height: 100,
+			borderRadius: 16,
+			fill: "#f97316",
+		});
+
+		const renderer = new Renderer(device, {
+			rects: [this.rect],
+			shapes: [this.pathRect],
+		});
 
 		this.loop = new gdr.AnimationLoop(() => {
 			renderer.render(camera);
