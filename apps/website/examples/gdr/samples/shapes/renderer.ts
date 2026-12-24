@@ -12,7 +12,6 @@ import {
 	type WebGPUBindGroup,
 	type WebGPUDevice,
 } from "gdr";
-import { RectRenderer } from "./resources/rect-renderer";
 import { ShapeFill } from "./resources/shape-fill";
 import { ShapeLine } from "./resources/shape-line";
 
@@ -23,7 +22,6 @@ type CameraData = AlignedStruct<{
 }>;
 
 interface RendererProps {
-	rects: Rect[];
 	shapes: Shape2D[];
 }
 
@@ -31,7 +29,6 @@ export default class Renderer {
 	device: WebGPUDevice;
 	cameraBuffer: BindingBuffer<CameraData>;
 	cameraBindGroup: WebGPUBindGroup;
-	rectRenderer: RectRenderer;
 	shapeLayers: (ShapeFill | ShapeLine)[];
 
 	constructor(device: WebGPUDevice, props: RendererProps) {
@@ -58,11 +55,6 @@ export default class Renderer {
 			],
 		});
 
-		this.rectRenderer = new RectRenderer(device, {
-			cameraBindGroup: this.cameraBindGroup,
-			rects: props.rects,
-		});
-
 		this.shapeLayers = props.shapes.flatMap((shape) => {
 			const { cameraBindGroup } = this;
 			const line = new ShapeLine(device, { cameraBindGroup, shape });
@@ -82,13 +74,11 @@ export default class Renderer {
 			pixelSize: 1 / camera.zoom,
 		});
 
-		this.rectRenderer.update();
 		for (const layer of this.shapeLayers) layer.update();
 
 		const encoder = this.device.createCommandEncoder();
 
 		encoder.renderPass({ label: "main" }, (pass) => {
-			this.rectRenderer.runPass(pass);
 			for (const layer of this.shapeLayers) layer.runPass(pass);
 		});
 
