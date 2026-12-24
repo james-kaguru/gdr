@@ -1,0 +1,91 @@
+import type gdr from "gdr";
+import {
+	type AlignedMatrix,
+	type AlignedStruct,
+	type BindingBuffer,
+	type Camera,
+	matrices,
+	MsdfFont,
+	type MsdfText,
+	BatchedMsdfTextRenderer,
+	struct,
+} from "gdr";
+import { createTexts } from "./create-texts";
+
+type CameraData = AlignedStruct<{
+	projection: AlignedMatrix<4, 4>;
+	view: AlignedMatrix<4, 4>;
+}>;
+
+export default class Renderer {
+	device: gdr.WebGPUDevice;
+	cameraBuffer: BindingBuffer<CameraData>;
+	textRenderer: BatchedMsdfTextRenderer;
+	texts: MsdfText[] = [];
+
+	constructor({ device }: { device: gdr.WebGPUDevice }) {
+		this.device = device;
+
+		this.cameraBuffer = device.createBindingBuffer({
+			label: "camera",
+			usage: "uniform",
+			data: struct({
+				projection: matrices.mat4x4f(),
+				view: matrices.mat4x4f(),
+			}),
+		});
+
+		const cameraBindGroup = device.createBindGroup({
+			label: "camera",
+			entries: [
+				{
+					label: "camera",
+					buffer: this.cameraBuffer,
+					visibility: GPUShaderStage.VERTEX,
+				},
+			],
+		});
+
+		this.textRenderer = new BatchedMsdfTextRenderer(
+			device.gpuDevice,
+			device.format,
+			cameraBindGroup,
+		);
+	}
+
+	async init() {
+		const font = await MsdfFont.load("/fonts/ya-hei-ascii-msdf.json");
+
+		this.texts = createTexts(font, 1000);
+	}
+
+	update(camera: Camera) {
+		const { viewMat, projectionMat } = camera.updateCameraMatrix();
+		this.cameraBuffer.set({ projection: projectionMat, view: viewMat });
+		this.cameraBuffer.update();
+	}
+
+	render() {
+		const encoder = this.device.createCommandEncoder();
+
+		// Not encoder.renderPass: that always adds depth and 4x MSAA, which the text
+		// renderer's pipeline doesn't have.
+		const pass = encoder.gpuEncoder.beginRenderPass({
+			label: "main",
+			colorAttachments: [
+				{
+					view: this.device.ctx.getCurrentTexture().createView(),
+					clearValue: [0, 0, 0, 1],
+					loadOp: "clear",
+					storeOp: "store",
+				},
+			],
+		});
+
+		this.textRenderer.render(pass, ...this.texts);
+
+		pass.end();
+
+		this.device.submit([encoder]);
+	}
+}

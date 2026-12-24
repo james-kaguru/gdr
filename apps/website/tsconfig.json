@@ -3,6 +3,8 @@
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"jsx": "preserve",
+		// The renderer in examples/gdr/samples/glyph-text/webgpu imports "./x.ts".
+		"allowImportingTsExtensions": true,
 		"paths": {
 			"@site/*": ["./*"]
 		},

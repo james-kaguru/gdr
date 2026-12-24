@@ -13,11 +13,14 @@
 	"dependencies": {
 		"@astrojs/react": "^7.1.10",
 		"@astrojs/starlight": "^0.43.3",
+		"@faker-js/faker": "^10.6.0",
+		"@pmndrs/glyph": "0.2.0-canary-068695ce-20261219",
 		"astro": "^7.5.2",
 		"gdr": "workspace:*",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",
-		"three": "catalog:"
+		"three": "catalog:",
+		"wgpu-matrix": "^3.4.2"
 	},
 	"devDependencies": {
 		"@types/node": "26.1.2",
